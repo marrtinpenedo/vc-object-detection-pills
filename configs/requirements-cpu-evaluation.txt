@@ -1,0 +1,9 @@
+# Python 3.11. Versions used for replaying the EXP-009 evidence.
+numpy==1.26.4
+pycocotools==2.0.8
+Pillow==10.4.0
+matplotlib==3.9.4
+PyYAML==6.0.4
+
+# Used only by the optional pinned dataset downloader.
+huggingface-hub==2.4.0
