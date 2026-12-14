@@ -1,0 +1,127 @@
+original	evaluation	tp/fp/fn
+docs/assets/exp009-cascade-test-example.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/correct-0.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/correct-1.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/correct-2.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/correct-3.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/correct-4.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/0/0
+experiments/baseline/results/cascade/evaluation/examples/failure-19.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	2/2/1
+experiments/baseline/results/cascade/evaluation/examples/failure-51.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	0/1/1
+experiments/baseline/results/cascade/evaluation/examples/failure-61.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	0/1/1
+experiments/baseline/results/cascade/evaluation/examples/failure-80.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	3/0/2
+experiments/baseline/results/cascade/evaluation/examples/failure-86.jpg	experiments/baseline/results/cascade/evaluation/predictions.json	1/5/0
+experiments/baseline/results/yolo/evaluation/examples/correct-0.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/0/0
+experiments/baseline/results/yolo/evaluation/examples/correct-1.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/0/0
+experiments/baseline/results/yolo/evaluation/examples/correct-2.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/0/0
+experiments/baseline/results/yolo/evaluation/examples/correct-3.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/0/0
+experiments/baseline/results/yolo/evaluation/examples/correct-5.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/0/0
+experiments/baseline/results/yolo/evaluation/examples/failure-19.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	0/2/3
+experiments/baseline/results/yolo/evaluation/examples/failure-4.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	0/1/1
+experiments/baseline/results/yolo/evaluation/examples/failure-57.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	0/1/1
+experiments/baseline/results/yolo/evaluation/examples/failure-7.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	0/1/1
+experiments/baseline/results/yolo/evaluation/examples/failure-86.jpg	experiments/baseline/results/yolo/evaluation/predictions.json	1/3/0
+experiments/exp-002-photometric/results/s2026/cascade/control/evaluation/examples/failure-61.jpg	experiments/exp-002-photometric/results/s2026/cascade/control/evaluation/predictions.json	0/1/1
+experiments/exp-002-photometric/results/s2026/cascade/variante/evaluation/examples/failure-61.jpg	experiments/exp-002-photometric/results/s2026/cascade/variante/evaluation/predictions.json	0/1/1
+experiments/exp-002-photometric/results/s2026/yolo/control/evaluation/examples/failure-19.jpg	experiments/exp-002-photometric/results/s2026/yolo/control/evaluation/predictions.json	0/2/3
+experiments/exp-002-photometric/results/s2026/yolo/variante/evaluation/examples/failure-19.jpg	experiments/exp-002-photometric/results/s2026/yolo/variante/evaluation/predictions.json	0/0/3
+experiments/exp-004-yolo-factorial/results/analysis/casos/B/failure-19.jpg	exp004-b	0/1/3
+experiments/exp-004-yolo-factorial/results/analysis/casos/C/correct-86.jpg	exp004-c	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/casos/C/failure-19.jpg	exp004-c	3/1/0
+experiments/exp-004-yolo-factorial/results/analysis/casos/D/correct-19.jpg	exp004-d	3/0/0
+experiments/exp-004-yolo-factorial/results/analysis/casos/D/failure-86.jpg	exp004-d	1/8/0
+experiments/exp-004-yolo-factorial/results/analysis/casos/E/failure-19.jpg	exp004-e	1/0/2
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/A-ibuphil/failure-61.jpg	exp004-a	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/A/correct-0.jpg	exp004-a	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/A/correct-1.jpg	exp004-a	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/A/failure-19.jpg	exp004-a	0/2/3
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/A/failure-86.jpg	exp004-a	1/3/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/B-ibuphil/failure-61.jpg	exp004-b	0/2/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/B/correct-0.jpg	exp004-b	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/B/correct-1.jpg	exp004-b	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/B/failure-19.jpg	exp004-b	0/1/3
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/B/failure-61.jpg	exp004-b	0/2/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/C-ibuphil/failure-61.jpg	exp004-c	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/C/correct-0.jpg	exp004-c	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/C/correct-1.jpg	exp004-c	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/C/failure-36.jpg	exp004-c	1/2/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/C/failure-61.jpg	exp004-c	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/D-ibuphil/failure-61.jpg	exp004-d	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/D/correct-0.jpg	exp004-d	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/D/correct-1.jpg	exp004-d	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/D/failure-49.jpg	exp004-d	1/2/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/D/failure-86.jpg	exp004-d	1/8/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/E-ibuphil/failure-61.jpg	exp004-e	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/E/correct-0.jpg	exp004-e	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/E/correct-1.jpg	exp004-e	1/0/0
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/E/failure-7.jpg	exp004-e	0/1/1
+experiments/exp-004-yolo-factorial/results/analysis/ejemplos/E/failure-80.jpg	exp004-e	2/1/3
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/A-ibuphil/failure-61.jpg	exp005-a	0/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/A/correct-0.jpg	exp005-a	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/A/correct-1.jpg	exp005-a	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/A/failure-19.jpg	exp005-a	2/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/A/failure-86.jpg	exp005-a	1/7/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/B-ibuphil/failure-61.jpg	exp005-b	0/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/B/correct-0.jpg	exp005-b	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/B/correct-1.jpg	exp005-b	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/B/failure-19.jpg	exp005-b	2/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/B/failure-86.jpg	exp005-b	1/6/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/C-ibuphil/failure-61.jpg	exp005-c	0/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/C/correct-0.jpg	exp005-c	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/C/correct-1.jpg	exp005-c	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/C/failure-19.jpg	exp005-c	2/2/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/C/failure-86.jpg	exp005-c	1/5/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/D-ibuphil/failure-61.jpg	exp005-d	0/1/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/D/correct-0.jpg	exp005-d	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/D/correct-1.jpg	exp005-d	1/0/0
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/D/failure-19.jpg	exp005-d	2/2/1
+experiments/exp-005-cascade-geometric/results/analysis/ejemplos/D/failure-86.jpg	exp005-d	1/5/0
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/examples/image-57.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/predictions.json	0/1/1
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/examples/image-61.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/predictions.json	0/1/1
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/examples/image-80.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/control/predictions.json	3/0/2
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/examples/image-57.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/predictions.json	0/1/1
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/examples/image-61.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/predictions.json	0/1/1
+experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/examples/image-80.jpg	experiments/exp-006-yolo-warmup/results/phase-a/eval-a-s2026/warmup-5/predictions.json	2/0/3
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/examples/failure-10.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/predictions.json	1/1/0
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/examples/failure-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/control/predictions.json	3/0/2
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/examples/correct-10.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/examples/failure-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/predictions.json	0/0/1
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-a/eval-a-s2026/freeze-15/predictions.json	2/0/3
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/examples/failure-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/control/predictions.json	2/0/3
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/examples/correct-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-b/eval-b-s2027/freeze-15/predictions.json	3/1/2
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/examples/failure-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/predictions.json	0/0/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/predictions.json	0/2/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/predictions.json	2/0/3
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/examples/failure-86.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/control/predictions.json	0/4/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/examples/correct-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/predictions.json	3/0/2
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/examples/failure-86.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-20/predictions.json	1/2/0
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/examples/correct-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/examples/correct-86.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-25/predictions.json	3/0/2
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/examples/correct-57.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/predictions.json	1/0/0
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/examples/failure-61.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/predictions.json	0/1/1
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/examples/failure-80.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/predictions.json	2/0/3
+experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/examples/failure-86.jpg	experiments/exp-007-yolo-staged-transfer/results/phase-c/eval-c-s2028/freeze-30/predictions.json	1/5/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/correct-0.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/correct-1.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/correct-2.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/correct-3.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/correct-4.jpg	exp-009-final-test/cascade/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/failure-18.jpg	exp-009-final-test/cascade/predictions.json	1/1/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/failure-19.jpg	exp-009-final-test/cascade/predictions.json	1/1/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/cascade/examples/failure-28.jpg	exp-009-final-test/cascade/predictions.json	1/1/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/correct-0.jpg	exp-009-final-test/yolo/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/correct-1.jpg	exp-009-final-test/yolo/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/correct-2.jpg	exp-009-final-test/yolo/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/correct-4.jpg	exp-009-final-test/yolo/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/correct-5.jpg	exp-009-final-test/yolo/predictions.json	1/0/0
+exp009-final-test-results.tar.gz :: exp-009-final-test/yolo/examples/failure-3.jpg	exp-009-final-test/yolo/predictions.json	1/1/0

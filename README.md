@@ -25,11 +25,11 @@ COCO mAP averages bounding-box AP over IoU 0.50–0.95. Precision and recall use
 
 ## Visual results
 
-![AP by IoU threshold. Both detectors have perfect AP through IoU 0.80. YOLOv10-S leads at 0.85 and Cascade R-CNN leads at 0.90 and 0.95.](experiments/exp-009-final-optimization/results/analysis/test/ap_por_iou.png)
+![AP by IoU threshold. Both detectors have perfect AP through IoU 0.80. YOLOv10-S leads at 0.85 and Cascade R-CNN leads at 0.90 and 0.95.](docs/assets/issue-5/test-ap-by-iou.png)
 
 ![A100 speed comparison. YOLOv10-S averages 10.74 ms and 93.09 FPS, while Cascade R-CNN averages 29.24 ms and 34.20 FPS.](experiments/exp-009-final-optimization/results/analysis/test/velocidad_test.png)
 
-[Test error panel](experiments/exp-009-final-optimization/results/analysis/test/errores_operativos.png) · [AP by class](experiments/exp-009-final-optimization/results/analysis/test/ap_por_clase.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv)
+[Test error cases](docs/evaluation-figures.md#held-out-test-errors) · [AP by class and support](docs/assets/issue-5/test-ap-by-class.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv)
 
 ## Experimental methodology
 
