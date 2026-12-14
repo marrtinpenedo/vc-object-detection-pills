@@ -14,7 +14,7 @@ Los PNG por brazo que acompañan a los datos PR y a los historiales son copias d
 - `evaluation/` contiene las métricas y muestras de latencia, las predicciones COCO con cajas en píxeles y las curvas PR en JSON y PNG. `metrics.json` guarda la ruta y huella del checkpoint, el entorno evaluador, las imágenes medidas y el ID SLURM.
 - `provenance/` conserva los registros de revisión de las tandas [2026](provenance/s2026/source-commit) y [2027–2028](provenance/repeticiones/source-commit) y las [huellas de entrada registradas en 2026](provenance/s2026/inputs.sha256). Los metadatos de las seis parejas de entrenamiento/evaluación coinciden con esas huellas. `git_head` figura como `null` en los JSON. Los archivos Python se identifican por sus hashes, cotejados con el commit local que declaran los dos `source-commit`.
 
-Las raíces de entrenamiento registradas en CESGA están bajo `/mnt/netapp2/Store_uni/home/usc/cursos/curso1014/pills-baseline/results/`. La tanda 2026 usó `exp-001-s2026-8t2uBp` y la de 2027–2028 usó `exp-001-reps-2ELqgV`. Cada una contiene sus ejecuciones `{control,variante}-s<semilla>`, y las rutas originales completas de `weights/best.pt` quedan en `metrics.json`. Se conservan los nombres de descarga de las carpetas de evaluación en la tabla. Sus rutas absolutas de salida no figuran en los metadatos recuperados.
+Las tandas `exp-001-s2026-8t2uBp` y `exp-001-reps-2ELqgV` se ejecutaron bajo `$STORE/pills-baseline/results` en la cuenta original. Las rutas completas de `weights/best.pt` se conservan en `metrics.json`. La tabla identifica las carpetas de evaluación recuperadas, cuyos metadatos carecen de la ruta absoluta de salida.
 
 ## Análisis derivado
 

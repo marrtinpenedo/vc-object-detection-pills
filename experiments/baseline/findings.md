@@ -58,37 +58,23 @@ La inicialización se completó en `11930809` (Cascade) y `11930232` (YOLO). Cas
 
 ### Limitaciones del dataset
 
-- Solo 23 imágenes tienen varias cajas (19 en `train`, 3 en `valid` y 1 en `test`). El bajo soporte de `Ibuphil 600 mg` limita su interpretación en validación y su AP en `test` será indefinido. El EDA atribuye siete clases al guion original, pendiente de consultar, mientras que ocho categorías del COCO tienen anotaciones. [Recuentos y mapeo](README.md#h-dataset-mapeo-e-integridad) · [EDA](../../notebooks/01_eda.ipynb)
+- Solo 23 imágenes tienen varias cajas (19 en `train`, 3 en `valid` y 1 en `test`). El COCO declara nueve IDs y ocho tienen anotaciones. `Ibuphil 600 mg` tiene una sola anotación en validación y ninguna en `test`. Su AP en test es indefinido y el mAP de ese split promedia las siete clases con soporte. [Recuentos y mapeo](README.md#h-dataset-mapeo-e-integridad) · [EDA](../../notebooks/01_eda.ipynb)
 - La mediana del área relativa de las cajas se sitúa entre 3 % y 3,5 % por partición. Hay 41 cajas con área inferior al 1 % de la imagen, dos de ellas en `test`. [EDA](../../notebooks/01_eda.ipynb)
 - En la imagen 80, una anotación `Cipro 500` mide 1 px². Otras dos cajas, `Cipro 500` e `Ibuphil Cold 400-60`, se solapan con IoU 0,957. Son incidencias para revisar la etiqueta, la caja y su efecto sobre los FN. Se conservan en las métricas oficiales del baseline. [Imagen 80](results/cascade/evaluation/examples/failure-80.jpg)
 - Según los nombres de archivo, las clases de color y las de medicamento quedan separadas por fecha en `train` y `valid`. El EDA detectó cero duplicados exactos por bytes o píxeles y seis pares candidatos a similitud perceptual por dHash, tres entre particiones. Los dos pares `train`–`valid` muestran fondos distintos en la inspección visual. [EDA](../../notebooks/01_eda.ipynb)
 - Las medianas de luminancia media fueron 136,32, 128,27 y 128,80 en `train`, `valid` y `test`, respectivamente. Entre las 22 imágenes más oscuras de `valid`, YOLO omite 9 de 28 instancias. Entre las 22 más claras, omite 11 de 24. [EDA](../../notebooks/01_eda.ipynb)
 
-## Interpretaciones e hipótesis priorizadas
+## Hipótesis que motivaron las campañas
 
-La divergencia tardía entre entrenamiento y validación de YOLO es compatible con sobreajuste. La inestabilidad inicial puede estar relacionada con la dinámica de optimización. Una ejecución por modelo limita la atribución al LR y la estimación de variabilidad. La separación por fechas permite plantear un efecto de sesión o fondo, que queda por aislar del tipo de clase.
+La divergencia tardía entre entrenamiento y validación de YOLO es compatible con sobreajuste. Una ejecución por modelo no basta para atribuir la inestabilidad inicial al LR ni para estimar la variabilidad. La separación por fechas sugiere un posible efecto de sesión o fondo que el diseño no aísla del tipo de clase.
 
-1. **LR de YOLO.** La inestabilidad temprana motiva la comparación controlada definida en [EXP-001](../exp-001-yolo-lr/README.md).
-2. **Geometría moderada.** Rotación pequeña, traslación y escala isotrópica podrían mejorar la cobertura. Vigilar el recorte de instancias, la caja tras rotación y el detalle de grabados y ranuras tras interpolar. Comparar AP75 y recall por tamaño.
-3. **Fotometría.** Probar por separado una variación leve de luminancia. Mantener tono y saturación y revisar por clase las confusiones de color. La diferencia global de luminancia justifica una prueba, con evidencia débil de concentración de errores en escenas oscuras.
-
-### Factores para futuras comparaciones
-
-Esta priorización recoge las hipótesis surgidas del baseline. El [índice](../README.md#próximos-pasos) recoge el orden de trabajo vigente.
-
-| Factor y prioridad inicial | Qué controla | Relevancia para pastillas y diferencia entre detectores | Señal que justificaría estudiarlo |
-| --- | --- | --- | --- |
-| Alta · LR, warm-up y scheduler | Magnitud de las actualizaciones y su evolución | Con 316 imágenes, un LR alto puede degradar las características transferidas y uno bajo puede limitar la adaptación. Cascade ajusta conjuntamente RPN y ROI con SGD. En YOLO, AdamW y el mínimo de warm-up condicionan las primeras actualizaciones. | Pérdidas oscilantes, AP inicial inestable o curvas estancadas con LR bajo. |
-| Alta · Épocas | Cuántas veces se recorre el conjunto y presupuesto de actualizaciones | El dataset pequeño permite repetir pronto las mismas escenas. En Cascade, las iteraciones lógicas dependen del muestreador infinito. En YOLO, EMA puede suavizar las oscilaciones de validación. | Pérdidas de train que bajan con AP de validación estancado o descendente, o AP aún ascendente al final. |
-| Alta · Aumentos | Variabilidad geométrica y fotométrica vista durante el ajuste | Flips o brillo podrían mejorar cobertura y conservar el significado de clase. Los cambios de tono pueden confundir clases cromáticas. La cascada reajusta propuestas y regiones y YOLO asigna positivos a dos ramas, lo que puede generar respuestas diferentes a cambios de densidad y escala. | Errores concentrados por iluminación, pose, fondo o escenas con varias pastillas en validación. |
-| Media · Congelación y descongelación | Qué capas reciben actualizaciones y cuándo | Ajustar menos capas puede preservar rasgos preentrenados, a costa de limitar la adaptación del dominio. En Cascade conviene separar backbone y FPN de RPN/ROI. En YOLO conviene distinguir backbone, cuello y ramas, dejando DFL con su política interna. | Buena adaptación inicial de cabezas seguida de deterioro en validación, o evidencia de que el escenario falla solo en algunas clases de poco soporte. |
-| Media · Resolución | Píxeles que representan un objeto en cada nivel de características | Una entrada mayor puede beneficiar a cajas pequeñas, con más coste y un original ya de 640. En Cascade puede cambiar propuestas útiles y niveles FPN. En YOLO cambia el número de posiciones disponibles para cada stride. | AP/recall bajo para cajas pequeñas y localización sistemáticamente pobre tras revisar aciertos y fallos. |
-| Media · Lote | Ruido del gradiente, memoria y frecuencia de actualizaciones | Pocos ejemplos por paso amplifican variabilidad entre imágenes. FrozenBN reduce la dependencia directa de Cascade del lote en sus estadísticas. La BN de YOLO sigue aprendiendo estadísticas y el lote altera el último minibatch. | Picos de pérdida persistentes, AP poco estable entre ejecuciones, o saturación de memoria que limita la resolución. |
-| Condicional · Weight decay | Fuerza de la regularización de los pesos | Puede ayudar si las cabezas memorizan ejemplos raros. Con SGD opera en el paso del gradiente y con AdamW se desacopla de la actualización adaptativa. | Brecha persistente de generalización con ajuste estable y LR razonable. |
-| Condicional · Optimizador | Regla de actualización, momentum y preacondicionamiento | SGD y AdamW pueden recorrer trayectorias distintas con pocos pasos, especialmente en cabezas recién inicializadas. Comparar cambios exige controlar LR y presupuesto razonables para cada caso. | Convergencia insuficiente pese a un LR y scheduler defendibles o variabilidad repetida con la receta actual. |
+- La inestabilidad inicial motivó los estudios de [LR](../exp-001-yolo-lr/findings.md) y [warm-up](../exp-006-yolo-warmup/findings.md).
+- Las diferencias de iluminación motivaron la [fotometría](../exp-002-photometric/findings.md). La relación entre oscuridad y errores era débil, y se conservaron tono y saturación por su relevancia para las clases de color.
+- La [comparación de duración y geometría](../../docs/campaigns/exp-003-005/findings.md) estudió cuánto cambia el rendimiento con más actualizaciones o con transformaciones de pose y escala. Los estudios de transferencia por etapas evaluaron la congelación del backbone en [YOLO](../exp-007-yolo-staged-transfer/findings.md) y [Cascade](../exp-008-cascade-freezing/findings.md).
+- Resolución, lote, regularización y optimizador quedaron como hipótesis del baseline. Compararlos requeriría controlar el presupuesto de actualizaciones y separar sus efectos.
 
 ## Decisiones
 
 - Mantener ambos baselines como referencia en `valid`, con las ocho clases activas y el evaluador COCO común. Acompañar el mAP oficial con la sensibilidad a la clase de soporte unitario, y el punto operativo ilustrativo de 0,25 con las curvas PR.
 - Conservar las anotaciones originales en el baseline. Revisar las incidencias señaladas antes de interpretar los resultados de las cajas pequeñas.
-- La primera comparación fue EXP-001. El trabajo posterior sigue el [orden de trabajo vigente](../README.md#próximos-pasos). Reservar `test` hasta fijar las recetas.
+- Usar `valid` para comparar recetas y seleccionar checkpoints. EXP-009 aplicó este criterio antes de la [evaluación reservada en test](../exp-009-final-optimization/final-results.md).

@@ -4,6 +4,17 @@ Los cuatro archivos `*-validation.tar.xz` conservan el flujo TAR de las exportac
 
 Las tablas y figuras publicadas están en [`analysis/`](../analysis/). Los archivos de entrada contienen el historial original de cada brazo. El análisis regenera las tablas extensas y las PR de todos los modelos. Los pesos, entornos y el dataset permanecen fuera de Git.
 
+## Huellas de los tar de validación recibidos
+
+Estas huellas corresponden a los archivos comprimidos originales recibidos de CESGA, anteriores a las copias `.tar.xz` versionadas. Las huellas de las copias publicadas figuran en [SHA256SUMS](SHA256SUMS).
+
+| Fase | SHA-256 del tar original |
+| --- | --- |
+| A | `6bb76e5a15bdb5a66e2aa4e36e1063ffdc887e297055b7bd52096ce6710e1b6b` |
+| B | `6167bfec3097040a7f64f191410178db24ae67d855fa9a8fb0fa74b67fb72fb2` |
+| C | `e2c827a78bfd16602caefddc312eae9f09f8e528d61f9ac9614cae6291ab1550` |
+| D | `bd168930abe6387b49b08729a2f2b728bf06b577d2625d7c3f36e6ca5dbad8b8` |
+
 ## Reproducción local
 
 Para recalcular solo las métricas finales de test, use el [procedimiento abreviado](../../../../docs/reproducibility.md#2-replay-the-final-test-on-cpu). El bloque siguiente reconstruye también las fases A–D y la selección en validación.

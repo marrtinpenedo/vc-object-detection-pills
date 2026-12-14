@@ -35,22 +35,22 @@ Se recalcularon dos baselines y doce evaluaciones de referencia de EXP-007 fase 
 | EXP-007 `freeze-20`, media de tres semillas | 0,8373 | 0,8236 |
 | EXP-007 `freeze-30`, media de tres semillas | 0,8335 | 0,8192 |
 
-YOLO D gana 11,79 pp oficiales frente a la baseline. Frente a `freeze-20` en la semilla 2026, D gana 0,76 pp oficiales y 0,86 pp a siete clases, con un presupuesto de 100 frente a 30 épocas. `freeze-20` gana a su control en las tres semillas de EXP-007, con +9,23 pp oficiales de media y DE de 2,21 pp para el mAP de la variante. La fase B había confirmado `freeze-15` y la fase C seleccionó `freeze-20` al ampliar las duraciones sobre las mismas semillas. Toda la comparación comparte el conjunto de validación. La geometría y el freezing se han probado por separado.
+YOLO D gana 11,79 pp oficiales frente a la baseline. Frente a `freeze-20` en la semilla 2026, D gana 0,76 pp oficiales y 0,86 pp a siete clases, con un presupuesto de 100 frente a 30 épocas. `freeze-20` gana a su control en las tres semillas de EXP-007, con +9,23 pp oficiales de media y DE de 2,21 pp para el mAP de la variante. La fase B había confirmado `freeze-15` y la fase C seleccionó `freeze-20` al ampliar las duraciones sobre las mismas semillas. Toda la comparación comparte el conjunto de validación. En estas campañas se estudiaron por separado la geometría y la congelación.
 
-## Candidatos para el experimento combinado
+## Propuestas al cierre de los factoriales
 
-1. **Prioridad · YOLO durante 30 épocas, receta C + `freeze-20`.** Combina la política afín + Mosaic de EXP-004 con las primeras 20 épocas de backbone congelado y diez de ajuste completo de EXP-007. Probar en validación un factorial de cuatro brazos bajo el mismo código y semillas: control, C, `freeze-20` y C + `freeze-20`. El contraste de interacción es `combinado − C − freeze-20 + control`. Mantener fijos los demás hiperparámetros y reportar la métrica oficial, el promedio de siete clases y el punto operativo.
-2. **Extensión · D + `freeze-20` a 100 épocas.** D es el mejor YOLO de esta campaña. El contraste D−C solo gana 0,45 pp sin Ibuphil y las 20 épocas congeladas ocupan una fracción distinta del entrenamiento largo. Si se prueba, emparejarlo con D y con el brazo de 100 épocas con freezing y sin aumentos bajo el mismo scheduler. La eficacia de esa combinación queda abierta.
-3. **Referencia Cascade.** Conservar C por el criterio oficial y A como candidato de 30 épocas con el mayor mAP a siete clases y el mismo recall. El freezing de EXP-007 es propio de YOLO. Si solo se elige un Cascade por el criterio primario, C lidera el mAP oficial en validación, con sensibilidad explícita a una sola instancia.
+1. **YOLO a 30 épocas.** La primera propuesta combinaba la afín + Mosaic de C con `freeze-20` en un factorial de control, geometría, congelación y combinación. El contraste previsto era `combinado − C − freeze-20 + control`, con mAP oficial, sensibilidad a siete clases y punto operativo.
+2. **YOLO a 100 épocas.** La segunda propuesta emparejaba D + `freeze-20` con D y con un control congelado sin aumentos bajo el mismo scheduler. D−C solo ganó 0,45 pp a siete clases y congelar 20 épocas representa una fracción distinta del presupuesto largo.
+3. **Cascade.** C lideró el mAP oficial. A tuvo el mayor mAP a siete clases entre las recetas de 30 épocas y el mismo recall. Esa diferencia advertía del efecto de una sola instancia en el promedio oficial.
 
-La geometría de YOLO ofrece una ganancia consistente entre las dos duraciones en la semilla observada. La afín de Cascade merece replicación antes de adoptarse por su aparente mejora oficial. La selección de `best` y las comparaciones se hicieron sobre las mismas 90 imágenes. La campaña factorial aporta una sola semilla. El test queda reservado.
+Estas propuestas se formularon a partir de una sola semilla y las mismas 90 imágenes usadas para seleccionar `best` y comparar los brazos. [EXP-009](../../../experiments/exp-009-final-optimization/findings.md) estudió después la combinación de geometría y congelación con un diseño distinto. La afín mejoró el mAP de YOLO a ambas duraciones en la semilla observada. En Cascade, buena parte de la ganancia oficial de C se concentró en Ibuphil 600 mg y sigue pendiente de replicación.
 
 ## Exportación selectiva histórica
 
 En CESGA, desde la copia de la recuperación. El lanzador usa la raíz `results/campaign-003-005` dentro de `PILLS_CAMPAIGN_WORK`.
 
 ```bash
-PILLS_CAMPAIGN_WORK=/mnt/netapp2/Store_uni/home/usc/cursos/curso1014/pills-baseline \
+PILLS_CAMPAIGN_WORK="${PILLS_CAMPAIGN_WORK:-${STORE:?Define STORE}/pills-baseline}" \
   bash "$HOME/pills-campaign-003-005-yolo-recovery/slurm/campaign.sh" collect \
     "$HOME/campaign-003-005-results-recovered.tar.gz"
 ```
