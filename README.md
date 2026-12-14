@@ -2,9 +2,15 @@
 
 [Leer en español](README.es.md) · [Final report](experiments/exp-009-final-optimization/final-results.md) · [Reproduce the results](docs/reproducibility.md)
 
+**Stack** · Python · PyTorch · Ultralytics · Detectron2 · OpenCV · SLURM · CUDA · COCO API
+
 ## Project overview
 
-This academic computer vision project compares two COCO-pretrained object detectors on eight pill classes. It was developed for the Bachelor's Degree in Artificial Intelligence at the University of Santiago de Compostela (USC), using the FinisTerrae III supercomputer at the Galicia Supercomputing Center (CESGA). The comparison measures detection quality, localization and inference speed under a shared evaluation protocol.
+This academic computer vision project compares two COCO-pretrained object detectors on eight pill classes: one-stage YOLOv10-S and two-stage Cascade R-CNN. It was developed for the Bachelor's Degree in Artificial Intelligence at the University of Santiago de Compostela (USC), using the FinisTerrae III supercomputer at the Galicia Supercomputing Center (CESGA). The comparison measures detection quality, localization and inference speed under a shared evaluation protocol.
+
+<img src="docs/assets/exp009-cascade-test-example.jpg" width="360" alt="Cascade R-CNN correctly detects a round pink pill. The green box is the model prediction.">
+
+Cascade R-CNN true positive on held-out EXP-009 test image 3. The photo and the test error-panel images are by Mohamed Attia, provided by Roboflow through [Roboflow 100](https://universe.roboflow.com/roboflow-100/pills-sxdht) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The project authors added the detection and annotation overlays.
 
 ## Key results
 
@@ -16,6 +22,14 @@ This academic computer vision project compares two COCO-pretrained object detect
 | Cascade R-CNN | 91.89% | 94.00% | 100% | 29.24 ms | 34.20 |
 
 COCO mAP averages bounding-box AP over IoU 0.50–0.95. Precision and recall use score ≥ 0.25 and IoU ≥ 0.50. Both checkpoints were selected on validation before test. Latency was measured sequentially on the same NVIDIA A100 PCIe (40 GB), in FP32 at batch size 1 and nominal size 640. Each detector used 20 warm-up passes and 100 timed runs on the same 16 decoded test images. Timing includes pre-processing and the return of detections to CPU. FPS is the inverse of mean latency. [Final report](experiments/exp-009-final-optimization/final-results.md) · [Metrics CSV](experiments/exp-009-final-optimization/results/analysis/test/resumen.csv)
+
+## Visual results
+
+![AP by IoU threshold. Both detectors have perfect AP through IoU 0.80. YOLOv10-S leads at 0.85 and Cascade R-CNN leads at 0.90 and 0.95.](experiments/exp-009-final-optimization/results/analysis/test/ap_por_iou.png)
+
+![A100 speed comparison. YOLOv10-S averages 10.74 ms and 93.09 FPS, while Cascade R-CNN averages 29.24 ms and 34.20 FPS.](experiments/exp-009-final-optimization/results/analysis/test/velocidad_test.png)
+
+[Test error panel](experiments/exp-009-final-optimization/results/analysis/test/errores_operativos.png) · [AP by class](experiments/exp-009-final-optimization/results/analysis/test/ap_por_clase.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv)
 
 ## Experimental methodology
 
@@ -40,14 +54,6 @@ The two [baselines](experiments/baseline/README.md) fine-tuned YOLOv10-S and Cas
 | [EXP-009](experiments/exp-009-final-optimization/) | Which combinations hold up across validation seeds, and how do the selected checkpoints compare on test? |
 
 EXP-009 applied the pre-specified median-seed rule after comparing validation runs. It selected **YOLOv10-S with 80 frozen epochs, affine augmentation and Mosaic** (seed 2027, best epoch 97), and the **100-epoch Cascade R-CNN control** (seed 2027, best epoch 34). The held-out evaluation scored the two frozen checkpoints and analyzed unmatched detections and per-class AP. [Experiment index](experiments/README.md) · [Checkpoint selection and test protocol](experiments/exp-009-final-optimization/final-evaluation.md)
-
-## Visual results
-
-![AP by IoU threshold. Both detectors have perfect AP through IoU 0.80. YOLOv10-S leads at 0.85 and Cascade R-CNN leads at 0.90 and 0.95.](experiments/exp-009-final-optimization/results/analysis/test/ap_por_iou.png)
-
-![A100 speed comparison. YOLOv10-S averages 10.74 ms and 93.09 FPS, while Cascade R-CNN averages 29.24 ms and 34.20 FPS.](experiments/exp-009-final-optimization/results/analysis/test/velocidad_test.png)
-
-[Detection examples and errors](experiments/exp-009-final-optimization/results/analysis/test/errores_operativos.png) show annotated pills and false-positive boxes for the four affected test images. Dataset images were created by Mohamed Attia and provided by Roboflow through [Roboflow 100](https://universe.roboflow.com/roboflow-100/pills-sxdht) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The project authors added annotation and error overlays. [AP by class](experiments/exp-009-final-optimization/results/analysis/test/ap_por_clase.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv)
 
 ## Main findings
 
