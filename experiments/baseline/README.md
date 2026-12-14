@@ -68,7 +68,7 @@ Los adaptadores convierten las cajas a COCO `[x, y, ancho, alto]` en píxeles de
 
 ## H. Dataset, mapeo e integridad
 
-El archivo original contiene 451 JPEG y un JSON COCO por partición, con 496 instancias en total. De las nueve categorías declaradas, el ID 0 (`pills`) carece de anotaciones. El baseline usa los ocho IDs activos. La inversa del mapeo recupera el ID original para el evaluador.
+El archivo original contiene 451 JPEG y un JSON COCO por partición, con 496 instancias en total. De las nueve categorías declaradas, el ID 0 (`pills`) carece de anotaciones. Los detectores usan los ocho IDs activos. En `test`, `Ibuphil 600 mg` carece de anotaciones: su AP es indefinido y el mAP COCO promedia las siete clases con soporte. La inversa del mapeo recupera el ID original para el evaluador.
 
 | ID original COCO | ID interno | Clase | train | valid | test |
 | --- | --- | --- | --- | --- | --- |
@@ -106,13 +106,13 @@ El protocolo utiliza los entornos, rutas y opciones `SLURM_LOGS` de la [guía de
 
 ### Protocolo de verificación
 
-**Fase A. Entorno y datos.** En un nodo CPU, con los módulos cargados, complete la [preparación del dataset](../../docs/cesga.md#datos-y-pesos) y repítala sobre la misma salida para verificar la identidad del derivado. Compruebe los recuentos del manifiesto con la tabla de particiones. Ejecute las verificaciones de sintaxis, importación, configuración y pruebas sintéticas desde la raíz del proyecto.
+**Fase A. Entorno y datos.** En un nodo CPU, siga la guía de [entornos y módulos](../../docs/cesga.md#entornos-y-dependencias) y [prepare el dataset](../../docs/cesga.md#datos-y-pesos). Repita la preparación sobre la misma salida para comprobar su identidad y coteje los recuentos del manifiesto con la tabla anterior. Ejecute las comprobaciones del proyecto desde la raíz del checkout.
 
 ```bash
 "$CASCADE_ENV/bin/python" -m compileall -q scripts tests
 bash -n slurm/cascade.sh && bash -n slurm/yolo.sh && bash -n slurm/evaluate.sh
-"$CASCADE_ENV/bin/python" -c 'import torch, torchvision, detectron2._C, pycocotools.coco; import scripts.baseline_cascade'
-"$YOLO_ENV/bin/python" -c 'import torch, torchvision, ultralytics, pycocotools.coco; import scripts.baseline_yolo'
+"$CASCADE_ENV/bin/python" -c 'import pycocotools.coco; import scripts.baseline_cascade'
+"$YOLO_ENV/bin/python" -c 'import pycocotools.coco; import scripts.baseline_yolo'
 "$CASCADE_ENV/bin/python" -m scripts.train_baseline cascade --check-config
 "$YOLO_ENV/bin/python" -m scripts.train_baseline yolo --check-config
 "$CASCADE_ENV/bin/python" -m unittest discover -s tests -v

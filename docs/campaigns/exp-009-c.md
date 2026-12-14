@@ -1,6 +1,6 @@
 # EXP-009 C · Confirmación final de YOLO
 
-C usa el snapshot inmutable de EXP-009 A y B, `8254e3e0bfa68bebfd6e8a8090b8c8a55fb759989bdf345b6954762357114ef3`. El paquete comprueba los 20 archivos del snapshot, la receta de cada referencia de 2026 y sus hashes de inventario, predicciones y `best`. Cuatro referencias corresponden a A y dos a B. El manifiesto incluye sus IDs de preflight, entrenamiento y evaluación. [Manifiesto C](../../configs/campaign/exp-009-c.json) · [Resultados que motivan la confirmación](../../experiments/exp-009-final-optimization/findings.md#fase-c--diseño-definitivo-propuesto)
+C usa el snapshot inmutable de EXP-009 A y B, `8254e3e0bfa68bebfd6e8a8090b8c8a55fb759989bdf345b6954762357114ef3`. El paquete comprueba los 20 archivos del snapshot, la receta de cada referencia de 2026 y sus hashes de inventario, predicciones y `best`. Cuatro referencias corresponden a A y dos a B. El manifiesto incluye sus IDs de preflight, entrenamiento y evaluación. [Manifiesto C](../../configs/campaign/exp-009-c.json) · [Resultados que motivan la confirmación](../../experiments/exp-009-final-optimization/findings.md#fase-c--diseño-de-la-confirmación)
 
 | ID | Freezing | Afín + Mosaic | Fotometría | Referencia de 2026 |
 | --- | ---: | :---: | :---: | --- |

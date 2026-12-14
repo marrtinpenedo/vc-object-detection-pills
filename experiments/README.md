@@ -16,13 +16,11 @@
 
 [Metodología de los baselines](baseline/README.md) · [Resultados, diagnósticos y decisiones](baseline/findings.md)
 
-## Próximos pasos
+## Cronología de la campaña
 
-La numeración de la campaña asigna EXP-003 al ensemble y EXP-004/005 a los factoriales. Las propuestas al cierre de EXP-002 usaban una numeración provisional.
+La fusión de detectores se realizó como EXP-003. Los factoriales de geometría fueron EXP-004 y EXP-005, con una [comparación conjunta en validación](../docs/campaigns/exp-003-005/findings.md). La numeración provisional de EXP-002 se actualizó al cerrar ese diseño.
 
-La [campaña EXP-003 a EXP-005](../docs/campaigns/exp-003-005/README.md) completó los dos factoriales. El [cierre de validación](../docs/campaigns/exp-003-005/findings.md) recoge los nueve resultados reproducidos, el contraste con EXP-007 y los candidatos para combinar geometría y congelación en YOLO.
-
-Los checkpoints y el punto operativo de EXP-009 se fijaron en validación. La [evaluación final en test](exp-009-final-optimization/final-results.md) está reproducida y cuenta con el recibo SLURM.
+EXP-009 fijó los checkpoints y el punto operativo en validación. El [informe de test](exp-009-final-optimization/final-results.md) reúne la evaluación reservada y el recibo SLURM.
 
 ## Registro de un experimento
 

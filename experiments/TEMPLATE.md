@@ -2,8 +2,6 @@
 
 **Estado** `propuesto`
 
-[Hallazgos y decisión en validación](findings.md) · [Artefactos](results/)
-
 ## Motivación e hipótesis
 
 Enlazar la evidencia que motiva el cambio. Formular el efecto esperado y qué resultado cuestionaría la hipótesis.

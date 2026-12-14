@@ -250,13 +250,9 @@ sbatch --job-name=eval-cascade-valid "${SLURM_LOGS[@]}" slurm/evaluate.sh \
 sbatch --job-name=eval-yolo-variantes-valid "${SLURM_LOGS[@]}" slurm/evaluate.sh \
   --data "$BASELINE_DATA" --output "$BASELINE_RESULTS/eval-yolo-variantes-valid" \
   --run control "$CONTROL_RUN" --run variante "$VARIANT_RUN"
-
-sbatch --job-name=eval-baselines-valid "${SLURM_LOGS[@]}" slurm/evaluate.sh \
-  --data "$BASELINE_DATA" --output "$BASELINE_RESULTS/eval-baselines-valid" \
-  --run cascade "$CASCADE_RUN" --run yolo "$YOLO_RUN"
 ```
 
-Use nombres descriptivos con `--job-name` para distinguir experimento, detector, brazo, fase o semilla según corresponda.
+Para evaluar los dos detectores juntos, siga el [procedimiento de los baselines](../experiments/baseline/README.md#entrenamiento-de-30-épocas-y-evaluación). Use `--job-name` para identificar experimento, variante o semilla.
 
 ```bash
 squeue --me --name=exp006-eval-a-s2026

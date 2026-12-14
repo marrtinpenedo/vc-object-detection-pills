@@ -43,17 +43,9 @@ Ejecutar desde la raíz de una copia de la misma revisión para los cuatro traba
 
 ### Verificar antes de enviar
 
-Ejecutar desde la raíz de la copia que contiene EXP-002, con `EXP_SOURCE_COMMIT` apuntando al commit desplegado. Usar los entornos existentes, los pesos COCO locales y el dataset preparado de la guía. Pedir una sola [GPU A100 interactiva](../../docs/cesga.md#sesión-gpu-interactiva) y cargar los módulos de CESGA dentro de esa asignación. Las pruebas de cargadores usan CPU. El último paso usa la GPU para inicializar las dos variantes con sus recetas completas.
+Desde la raíz del código desplegado, indique su commit en `EXP_SOURCE_COMMIT`. Prepare [los entornos y sus comprobaciones de versión](../../docs/cesga.md#entornos-y-dependencias), [los datos y pesos COCO](../../docs/cesga.md#datos-y-pesos) y una [sesión A100 interactiva](../../docs/cesga.md#sesión-gpu-interactiva) con los módulos de la guía.
 
-| Prueba omitida en local | Entorno y dependencia que activa la prueba |
-| --- | --- |
-| `test_photometric.YoloPhotometricLoaderTest.test_train_pixels_change_but_labels_and_validation_do_not` | YOLO, Ultralytics 8.3.161 |
-| `test_photometric.CascadePhotometricLoaderTest.test_train_pixels_change_but_labels_and_validation_do_not` | Cascade, Detectron2 0.6 |
-| `test_baseline.CascadeInitializationTest.test_initialization_has_event_storage_and_disables_determinism` | Cascade, Detectron2 0.6 y su `EventStorage` |
-
-Para cada detector se comprueba que el control entrega los píxeles originales con su preprocesado habitual. Ocho lecturas consecutivas de la variante a probabilidad 0,5 deben incluir píxeles aumentados y sin aumentar. En validación se comprueba que control y variante coinciden. También se comprueban las coordenadas y etiquetas de cada lote en entrenamiento. YOLO las conserva en validación, y el registro de anotaciones de Cascade sigue intacto tras pasar por sus mappers. La prueba unitaria de Cascade comprueba `EventStorage`, gradientes y que la inicialización se detiene antes de `trainer.train()`.
-
-`--initialize` usa los pesos y datos reales. Hace una inferencia y un backward sobre un lote de entrenamiento sin ejecutar épocas ni pasos de optimizador. Usar directorios separados para esas comprobaciones y para los entrenamientos de 30 épocas.
+El preflight comprueba que la fotometría actúa solo en entrenamiento, mantiene cajas y etiquetas y deja la validación igual entre brazos. Ejecuta las pruebas de cargadores en CPU y un sondeo `--initialize` por variante en GPU, con inferencia y retropropagación en un lote real sin pasos de optimizador.
 
 ```bash
 export EXP_ROOT="$(mktemp -d "${BASELINE_RESULTS:?Define BASELINE_RESULTS}/exp-002-photometric-XXXXXX")"
@@ -85,12 +77,10 @@ raise SystemExit(0 if result.testsRun and result.wasSuccessful() and not result.
 PY_TESTS
   }
 
-  "$YOLO_ENV/bin/python" -c 'import cv2, torch, ultralytics; assert ultralytics.__version__ == "8.3.161"; print(torch.__version__, cv2.__version__, ultralytics.__version__)'
   run_required_tests "$YOLO_ENV/bin/python" \
     test_photometric.PhotometricTest test_photometric.YoloPhotometricLoaderTest \
     2>&1 | tee "$EXP_ROOT/preflight/yolo-tests.log"
 
-  "$CASCADE_ENV/bin/python" -c 'import cv2, torch, detectron2, detectron2._C; assert detectron2.__version__ == "0.6"; print(torch.__version__, cv2.__version__, detectron2.__version__)'
   run_required_tests "$CASCADE_ENV/bin/python" \
     test_photometric.PhotometricTest test_photometric.CascadePhotometricLoaderTest \
     test_baseline.CascadeInitializationTest \
@@ -147,7 +137,7 @@ Los envíos requieren `preflight.ok` en esa misma tanda. Se genera solo cuando l
 
 ### Entrenar
 
-Desde la raíz de la misma copia, conservar o volver a exportar `EXP_ROOT` con la ruta impresa en la verificación. Definir las variables de almacenamiento y logs si se abrió una sesión nueva. El envío comprueba las huellas de la revisión, las recetas, los datos y los pesos registrados en la comprobación.
+Conserve `EXP_ROOT` de la tanda verificada y use la misma copia del código y los [logs de SLURM](../../docs/cesga.md#ejecución-de-trabajos-slurm). El envío coteja las huellas del preflight.
 
 ```bash
 (
@@ -181,7 +171,7 @@ Desde la raíz de la misma copia, conservar o volver a exportar `EXP_ROOT` con l
 
 ### Evaluar en validación
 
-Confirmar `COMPLETED` y `0:0` en SLURM y `complete` en los cuatro `status.json`. Usar una misma [sesión GPU interactiva](../../docs/cesga.md#sesión-gpu-interactiva) para medir ambos brazos de cada modelo. Definir `EXP_ROOT` con el valor de la tanda y cargar los módulos de la guía. El bloque crea una carpeta distinta por intento y comprueba cada par de evaluaciones del mismo brazo con el verificador existente.
+Confirme `COMPLETED|0:0` en [SLURM](../../docs/cesga.md#ejecución-de-trabajos-slurm) y `complete` en los cuatro `status.json`. Desde una [sesión A100 interactiva](../../docs/cesga.md#sesión-gpu-interactiva), use el mismo `EXP_ROOT` para evaluar los cuatro brazos y verificar ambos pares con el mismo protocolo.
 
 ```bash
 (
@@ -221,13 +211,10 @@ La tanda archivada `eval-valid-UgqskU` (trabajo `11987778`) se analiza a partir 
 
 El contraste principal es variante menos control dentro de cada detector. Los contrastes Cascade menos YOLO por brazo y la diferencia entre ambos efectos son descriptivos, con semilla única. Los deltas de latencia requieren que las dos mediciones compartan protocolo, host, GPU y asignación. En el diagnóstico se usan los emparejamientos de COCO a score 0,25 e IoU 0,50. Una caja de otra clase que solapa una anotación sin TP se registra como candidata a confusión, ya que también puede corresponder a otro objeto anotado.
 
-Ejecutar el recálculo desde la raíz del repositorio con Python 3.11 y las dependencias de análisis disponibles en la caché de `uv`. En un entorno sin caché, quitar `--offline` para instalarlas.
+Desde la raíz, prepare el [entorno CPU y las anotaciones originales](../../docs/reproducibility.md#2-replay-the-final-test-on-cpu) y ejecute:
 
 ```bash
-MPLBACKEND=Agg uv run --offline --no-project --python 3.11 \
-  --with pycocotools==2.0.8 --with numpy==1.26.4 \
-  --with pillow==10.4.0 --with matplotlib==3.9.4 --with pyyaml==6.0.4 \
-  python -m experiments.exp-002-photometric.analyze
+MPLBACKEND=Agg .venv/bin/python -m experiments.exp-002-photometric.analyze
 ```
 
 El analizador usa PyYAML para leer la receta efectiva de Cascade. Con `--data` se puede indicar otra copia del COCO original y con `--results` otra carpeta de resultados importados. Las tablas y figuras se regeneran en `results/analysis/`. [Salidas del análisis](results/README.md#salidas-del-análisis) · [Código](analyze.py)
