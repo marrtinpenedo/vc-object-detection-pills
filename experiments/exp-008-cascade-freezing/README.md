@@ -1,5 +1,7 @@
 # EXP-008 · Congelación temporal y permanente de Cascade R-CNN
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-008) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado** Cerrado en `valid`, sin confirmación. Ninguna variante de congelación mejora su control emparejado. El control de 100 épocas obtuvo 0,8996 de mAP oficial y 0,8996 sin Ibuphil 600 mg. [Hallazgos](findings.md) · [Evidencia](results/evidence/README.md)
 
 ## Pregunta y protocolo

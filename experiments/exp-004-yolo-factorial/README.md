@@ -1,5 +1,7 @@
 # EXP-004 · Épocas × augmentación en YOLOv10-S
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-004) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 ## Hipótesis y diseño
 
 Una receta de 100 épocas y una política geométrica pueden mejorar el mAP de YOLOv10-S por separado o cuando se combinan. RF100 aporta un antecedente de entrenamiento más largo y augmentación online con YOLOv5. Las diferencias de modelo, receta y protocolo impiden usar su cifra como objetivo comparable. [Código oficial de RF100](https://github.com/roboflow/roboflow-100-benchmark)

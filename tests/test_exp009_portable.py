@@ -77,15 +77,18 @@ class PortableCampaignTest(unittest.TestCase):
             checkpoint.parent.mkdir(parents=True)
             checkpoint.write_text(f"synthetic checkpoint {train_ref['id']} for {arm}")
             config = manifest["recipes"][arm]
-            write_json(train / "run.json", {"hardware": {"job_id": train_ref["id"]},
-                                            "run": {"backend": backend, "config": config}})
+            versions = {key: "synthetic" for key in (*confirmation.NUMERICAL_PACKAGES, "detectron2")}
+            score = .70 + (config["seed"] - 2026) * .01
+            write_json(train / "run.json", {"hardware": {"job_id": train_ref["id"], "python": "3.11.18"},
+                                            "run": {"backend": backend, "config": config}, "packages": versions})
             write_json(train / "status.json", {"status": "complete", "best_checkpoint": str(checkpoint.relative_to(train)),
                                                "best_step": 30 if backend == "yolo" else 30 * 79})
             (attempt / "evaluation").mkdir()
             write_json(attempt / "evaluation/metrics.json", {
-                "map": .70 + (config["seed"] - 2026) * .01, "model_config": config,
+                "map": score, "model_config": config, "packages": versions,
+                "per_class": [{"name": "pink", "ap": score}, {"name": "Ibuphil 600 mg", "ap": score}],
                 "checkpoint": str(checkpoint), "checkpoint_sha256": sha256(checkpoint),
-                "split": "valid", "checkpoint_kind": "best", "backend": backend, "hardware": {"job_id": job_id},
+                "split": "valid", "checkpoint_kind": "best", "backend": backend, "hardware": {"job_id": job_id, "python": "3.11.18"},
                 "dataset_manifest_sha256": manifest["plan"]["dataset_manifest_sha256"],
                 "coco_sha256": manifest["plan"]["valid_coco_sha256"],
             })
@@ -97,9 +100,9 @@ class PortableCampaignTest(unittest.TestCase):
         seed = scores["model_config"]["seed"]
         return {"values": {"map": scores["map"], selection.SENSITIVITY: scores["map"], "best_epoch": 30},
                 "effective": {"args": {"seed": seed}} if backend == "yolo" else {"SEED": seed},
-                "packages": {stage: {key: "synthetic" for key in (*confirmation.NUMERICAL_PACKAGES, "detectron2")}
-                             for stage in ("training", "evaluation")},
-                "audit": {"checkpoint_path": scores["checkpoint"], "checkpoint_sha256": scores["checkpoint_sha256"]}}
+                "packages": {stage: scores["packages"] for stage in ("training", "evaluation")},
+                "audit": {"checkpoint_path": scores["checkpoint"], "checkpoint_sha256": scores["checkpoint_sha256"],
+                          "training_hardware": scores["hardware"], "evaluation_hardware": scores["hardware"]}}
 
     def exercise(self, folder, base_job):
         runtime, work, envs = self.inputs(folder)
@@ -153,6 +156,20 @@ class PortableCampaignTest(unittest.TestCase):
             self.assertEqual(receipt["candidates"]["yolo"]["recipe"]["seed"], 2027)
             self.assertEqual(receipt["candidates"]["cascade"]["recipe"]["seed"], 2027)
             if base_job == 30000:
+                # Swap in the valid best checkpoint from the same recipe and seed 2028.
+                # All hashes, paths, scores, versions and receipts describe that other run.
+                snapshot = receipt["snapshot_sha256"]
+                phase_root = cohort / "c"
+                same_manifest, accepted = portable.live_phase(phase_root, "C", run_id, snapshot)
+                alternate = "a-s2028"
+                result = self.score_stub(phase_root, same_manifest, None, read_json(phase_root / "jobs.json"),
+                                         None, {"name": alternate, "backend": "yolo"}, None, None)
+                coherent = read_json(record_dir / "selection.json")
+                coherent["candidates"]["yolo"] = selection.candidate(
+                    work, run_id, "C", alternate, {"root": phase_root, "manifest": same_manifest,
+                                                    "accepted": accepted}, result)
+                with self.assertRaisesRegex(ValueError, "regla de selección"):
+                    selection.resolve_final(coherent, work, "final-substitution")
                 invalid = read_json(record_dir / "selection.json")
                 invalid["candidates"]["yolo"]["jobs"]["training"]["id"] = "12345"
                 with self.assertRaisesRegex(ValueError, "ID de trabajo"):

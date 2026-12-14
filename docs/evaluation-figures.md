@@ -7,11 +7,12 @@ The boxes follow the archived assignments at score ≥ 0.25 and IoU ≥ 0.50. Th
 | Case | Annotated image |
 | --- | --- |
 | Cascade R-CNN · class confusion | [Image 18](assets/issue-5/test-error-1.png) |
-| Cascade R-CNN · no match at IoU 0.50 | [Image 19](assets/issue-5/test-error-2.png) |
 | Cascade R-CNN · class confusion | [Image 28](assets/issue-5/test-error-3.png) |
 | YOLOv10-S · duplicate detection | [Image 3](assets/issue-5/test-error-4.png) |
 
 Photos by Mohamed Attia, provided by Roboflow through [Roboflow 100](https://universe.roboflow.com/roboflow-100/pills-sxdht) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Martín Rodríguez Penedo and Santiago Pereira Olmeda added the detection overlays.
+
+The [source table](../experiments/exp-009-final-optimization/results/analysis/test/errores_operativos.csv) includes all four errors, including the Cascade R-CNN localization error omitted from this gallery.
 
 ## Before and after
 
@@ -26,6 +27,8 @@ Photos by Mohamed Attia, provided by Roboflow through [Roboflow 100](https://uni
 
 ## Reproduce the catalog on CPU
 
+The full catalog contains 345 figures. The comparison above links a small published selection. The complete set is generated locally from archived evidence.
+
 Use the [evaluation environment and pinned dataset](reproducibility.md#2-replay-the-final-test-on-cpu) from the repository root. Supply a new output directory. With all three source annotation files, `--verify-only` replays the metrics and writes the evaluation index and `--annotations-only` also draws the numeric figures. Full generation verifies each source photo against the archived dataset manifest.
 
 ```bash
@@ -37,6 +40,50 @@ Use the [evaluation environment and pinned dataset](reproducibility.md#2-replay-
 The generated directories group figures by experiment. `evaluations.tsv` records prediction, annotation, PR and assignment digests. `histories.tsv` identifies the archived CSV for each individual history. `photos.tsv` maps each historical example to its predictions, image ID, operating-point counts and derivative. `coincident-history-segments.tsv` records the memberships of coincident trajectories in the campaign overview histories. The thinner dashed lines mark the first unfrozen epoch and diamonds mark the training run's internal best value.
 
 The two PR panels use IoU 0.50 and 0.75. The CPU replay checks the complete archived precision tensor projection across all ten IoUs. The EXP-007 common reevaluation point comes from the same archived best checkpoint and is displayed separately from the internal epoch series. Its cause remains undetermined. [EXP-007 evidence](../experiments/exp-007-yolo-staged-transfer/findings.md#auditoría-de-la-discrepancia-en-freeze-25-semilla-2028)
+
+## Catalog by experiment
+
+The paths below are relative to the generated catalog. Use the [canonical results index](results-index.md) to find a particular run's `figure` and its archived source. The experiments retain their original figures as historical evidence.
+
+### Baseline
+
+See `baseline/training/{cascade,yolo}/history.png` for the individual histories and `baseline/evaluation/` for validation PR curves.
+
+### EXP-001
+
+See `exp-001/history-yolo.png` and `exp-001/late-validation-loss.png` for the learning-rate runs and late losses.
+
+### EXP-002
+
+See `exp-002/ap-by-class.png`, `exp-002/history-{cascade,yolo}.png` and `exp-002/photometry-preview-{1,2}.png` for the effects by class, training histories and annotated recipe previews.
+
+### EXP-003
+
+See `exp-003/evaluation/ensemble/pr.png` for validation PR. The index links it to the two EXP-002 input exports.
+
+### EXP-004
+
+See `exp-004/history-yolo.png`, `exp-004/late-validation-loss.png`, `exp-004/ap-by-class.png` and the shared `exp-004-005/map-by-condition.png`.
+
+### EXP-005
+
+See `exp-005/history-cascade.png`, `exp-005/ap-by-class.png` and the shared `exp-004-005/map-by-condition.png`.
+
+### EXP-006
+
+See `exp-006/history-yolo.png` for the warm-up comparison, with the early diagnostic window and coincident learning rates marked.
+
+### EXP-007
+
+See `exp-007/freeze-duration.png`, `exp-007/frozen-prefix.png` and `exp-007/history-phase-*-s*.png`. The [freeze-25, seed 2028 diagnostic](assets/issue-5/freeze-25-s2028.png) distinguishes internal training metrics and common validation reevaluation.
+
+### EXP-008
+
+See `exp-008/map-by-budget.png` and `exp-008/thaw-window-{30,100}.png` for both budgets and the transition.
+
+### EXP-009
+
+See `exp-009/history-a.png`, `exp-009/phase-{b,c,d}-*.png` and `exp-009/validation-selection.png`. For test, start with [AP by IoU](assets/issue-5/test-ap-by-iou.png), [AP by class](assets/issue-5/test-ap-by-class.png), [YOLO PR](assets/issue-5/test-yolo-pr.png) and the [operating-point examples](#held-out-test-errors).
 
 ## Issue #5 coverage
 

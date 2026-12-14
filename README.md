@@ -29,7 +29,7 @@ COCO mAP averages bounding-box AP over IoU 0.50–0.95. Precision and recall use
 
 ![A100 speed comparison. YOLOv10-S averages 10.74 ms and 93.09 FPS, while Cascade R-CNN averages 29.24 ms and 34.20 FPS.](experiments/exp-009-final-optimization/results/analysis/test/velocidad_test.png)
 
-[Test error cases](docs/evaluation-figures.md#held-out-test-errors) · [AP by class and support](docs/assets/issue-5/test-ap-by-class.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv)
+[Test error cases](docs/evaluation-figures.md#held-out-test-errors) · [AP by class and support](docs/assets/issue-5/test-ap-by-class.png) · [Per-class CSV](experiments/exp-009-final-optimization/results/analysis/test/por_clase.csv) · [Regenerate the 345-figure catalog](docs/evaluation-figures.md#reproduce-the-catalog-on-cpu)
 
 ## Experimental methodology
 
@@ -53,7 +53,7 @@ The two [baselines](experiments/baseline/README.md) fine-tuned YOLOv10-S and Cas
 | [EXP-007](experiments/exp-007-yolo-staged-transfer/) · [EXP-008](experiments/exp-008-cascade-freezing/) | How does staged fine-tuning compare with a backbone kept unfrozen or frozen throughout? |
 | [EXP-009](experiments/exp-009-final-optimization/) | Which combinations hold up across validation seeds, and how do the selected checkpoints compare on test? |
 
-EXP-009 applied the pre-specified median-seed rule after comparing validation runs. It selected **YOLOv10-S with 80 frozen epochs, affine augmentation and Mosaic** (seed 2027, best epoch 97), and the **100-epoch Cascade R-CNN control** (seed 2027, best epoch 34). The held-out evaluation scored the two frozen checkpoints and analyzed unmatched detections and per-class AP. [Experiment index](experiments/README.md) · [Checkpoint selection and test protocol](experiments/exp-009-final-optimization/final-evaluation.md)
+EXP-009 applied the pre-specified median-seed rule after comparing validation runs. It selected **YOLOv10-S with 80 frozen epochs, affine augmentation and Mosaic** (seed 2027, best epoch 97), and the **100-epoch Cascade R-CNN control** (seed 2027, best epoch 34). The held-out evaluation scored the two frozen checkpoints and analyzed unmatched detections and per-class AP. [Experiment index](experiments/README.md) · [Training and evaluation index](docs/results-index.md) · [Checkpoint selection and test protocol](experiments/exp-009-final-optimization/final-evaluation.md)
 
 ## Main findings
 

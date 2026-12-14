@@ -1,5 +1,7 @@
 # EXP-005 · Épocas × augmentación en Cascade R-CNN
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-005) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 ## Hipótesis y diseño
 
 Alargar el entrenamiento de Cascade puede cambiar el rendimiento y la época de saturación. La política afín puede modificar ese efecto. El resultado a 30 épocas de una tanda anterior deja abierta la respuesta a 100.

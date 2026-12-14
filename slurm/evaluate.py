@@ -224,6 +224,7 @@ def evaluate(args, legacy):
 
     entries = {}
     for name, path in runs:
+        versions = {}
         training = read_json(path / "run.json")
         run = training["run"]
         backend = run["backend"]
@@ -251,17 +252,20 @@ def evaluate(args, legacy):
         if selection:
             check_final_weights(selection, name, path, run, status, selected, checkpoint_sha, train_job)
         if new_selection:
+            from scripts.gpu_paths import verify_numerical_environment
+
             frozen = new_selection["candidates"][name]
             require((selected, checkpoint_sha, train_job, run["config"], status["best_step"], backend) ==
                     (work / frozen["checkpoint"], frozen["checkpoint_sha256"], frozen["jobs"]["training"]["id"],
                      frozen["recipe"], frozen["best_step"], name) and run["config"]["imgsz"] == 640,
                     f"{name}: el checkpoint difiere de la selección nueva")
+            versions = {"numerical_versions": verify_numerical_environment(python, backend, frozen["numerical_versions"])}
         entries[name] = {
             "run": str(path), "backend": backend, "python": str(python),
             "checkpoint": str(selected), "checkpoint_sha256": checkpoint_sha,
             "training_git_head": training.get("git_head"), "training_job_id": train_job,
             "training_slurm": completed_slurm(train_job) if args.check_slurm else None,
-            "imgsz": run["config"]["imgsz"] if args.benchmark else None,
+            "imgsz": run["config"]["imgsz"] if args.benchmark else None, **versions,
         }
     require(not args.benchmark or len({row["imgsz"] for row in entries.values()}) == 1,
             "Usa la misma resolución para comparar latencia o desactiva el benchmark")
@@ -309,9 +313,12 @@ def evaluate(args, legacy):
             require(metrics["model_config"] == selection[name]["recipe"] and sha256(args.selection) == selection_hash,
                     f"{name}: la receta o el registro cambiaron durante la evaluación")
         if new_selection:
+            from scripts.gpu_paths import numerical_versions
+
             require(metrics["model_config"] == new_selection["candidates"][name]["recipe"]
                     and sha256(args.new_selection) == selection_hash
-                    and metrics["code_sha256"]["scripts/evaluate_baseline.py"] == new_selection["evaluator_sha256"],
+                    and metrics["code_sha256"]["scripts/evaluate_baseline.py"] == new_selection["evaluator_sha256"]
+                    and numerical_versions(name, metrics["packages"], metrics["hardware"]["python"]) == entry["numerical_versions"],
                     f"{name}: cambió la receta, la selección o el evaluador durante la ejecución")
         current = benchmark_signature(metrics, args, [entry["imgsz"]] * 2, images)
         require(signature is None or signature == current, f"{name}: benchmark no comparable")

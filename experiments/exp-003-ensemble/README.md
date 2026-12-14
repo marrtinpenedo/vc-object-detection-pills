@@ -1,5 +1,7 @@
 # EXP-003 · Ensemble YOLO y Cascade
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-003) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 Hipótesis. Las cajas y scores complementarios de YOLOv10-S podrían mejorar el mAP COCO de Cascade control en validación. Los dos controles proceden de EXP-002. El diagnóstico anterior encontró un solo TP exclusivo de YOLO al punto operativo.
 
 ## Regla fijada antes del recálculo

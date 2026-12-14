@@ -1,5 +1,7 @@
 # EXP-002 · Augmentación fotométrica controlada
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-002) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado** `cerrado` tras la evaluación de los cuatro brazos en `valid`.
 
 [Verificaciones y hallazgos](findings.md) · [Artefactos](results/README.md)

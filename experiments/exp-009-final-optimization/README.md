@@ -1,5 +1,7 @@
 # EXP-009 · Optimización final de YOLOv10-S y Cascade R-CNN
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-009) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado.** Fase A reproducida en `valid` para 14 brazos YOLO en semilla 2026. Freeze-80 queda nominado para B. B y D están reproducidas en validación. C está cerrada en validación con 18 evaluaciones reproducidas y 25 trabajos certificados como `COMPLETED 0:0`. Los dos finalistas fijados se evaluaron en test y sus métricas COCO fueron reproducidas desde las predicciones. [Informe final](final-results.md) · [Evidencia y reproducción local](results/evidence/README.md) · [Manifiesto A](../../configs/campaign/exp-009-a.json) · [Operación y recuperación](../../docs/campaigns/exp-009-a.md) · [Hallazgos](findings.md) · [Auditoría de descongelación](thaw-audit.md) · [Operación de B y D](../../docs/campaigns/exp-009-b-d.md)
 
 ## Evidencia previa y decisión

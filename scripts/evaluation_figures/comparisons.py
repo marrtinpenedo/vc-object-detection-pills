@@ -272,7 +272,7 @@ def eda(out, raw):
             ax.hist(values, bins=bins, weights=np.ones(len(values))*100/len(values), histtype="step",
                     lw=1.7, color=COLORS[i], label=split)
         ax.set(xscale="log", xlabel=label, ylabel="Annotations in split (%)")
-        ticks = (.5, 1, 2) if j else (.1, .5, 1, 2, 5, 10, 20, 50)
+        ticks = (.5, 1, 2) if j else (.1, .5, 2, 10, 50)
         compact_log_ticks(ax.xaxis, ticks, ax.get_xlim())
     ax = axes[2]
     stacked = np.array([np.histogram(geometry[split][:, 0], [0, .01, .1, np.inf])[0]*100/len(geometry[split])

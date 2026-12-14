@@ -1,5 +1,7 @@
 # EXP-006 · Duración del warm-up de YOLOv10-S
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-006) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado** `cerrado` en fase A. Se conserva el warm-up de la baseline. Las fases B y C quedaron sin ejecutar.
 
 [Hallazgos y decisión](findings.md) · [Artefactos](results/README.md)

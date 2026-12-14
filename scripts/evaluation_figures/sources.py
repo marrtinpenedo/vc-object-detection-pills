@@ -32,7 +32,8 @@ def tracked_paths():
     return subprocess.check_output(["git", "ls-files", "-z", "experiments"], cwd=ROOT).decode().split("\0")
 
 
-def exports():
+def exports(extra_names=(), *, inventory=False):
+    names = ARTIFACT_NAMES | set(extra_names)
     direct = {}
     packages = {}
     for path in filter(None, tracked_paths()):
@@ -40,12 +41,16 @@ def exports():
             with tarfile.open(ROOT / path) as archive:
                 files = {}
                 for member in archive:
-                    if member.isfile() and PurePosixPath(member.name).name in ARTIFACT_NAMES:
-                        files[member.name] = archive.extractfile(member).read()
+                    if member.isfile():
+                        selected = PurePosixPath(member.name).name in names
+                        if selected or inventory:
+                            files[member.name] = archive.extractfile(member).read() if selected else None
                 if files:
                     packages[path] = files
-        elif "/results/" in path and PurePosixPath(path).name in ARTIFACT_NAMES:
-            direct[path] = (ROOT / path).read_bytes()
+        elif "/results/" in path:
+            selected = PurePosixPath(path).name in names
+            if selected or inventory:
+                direct[path] = (ROOT / path).read_bytes() if selected else None
     return {"": direct, **packages}
 
 
