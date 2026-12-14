@@ -1,6 +1,8 @@
 """Orquestación de evaluaciones secuenciales en una asignación GPU de SLURM."""
 
 import argparse
+import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -19,9 +21,9 @@ def arguments(argv):
         epilog="Interfaz anterior: DATOS RUN_CASCADE RUN_YOLO SALIDA_NUEVA",
         allow_abbrev=False,
     )
-    parser.add_argument("--data", required=True, help="Directorio de datos preparados")
+    parser.add_argument("--data", help="Directorio de datos preparados")
     parser.add_argument("--output", required=True, help="Directorio nuevo, con su padre ya creado")
-    parser.add_argument("--run", required=True, action="append", nargs=2, metavar=("NOMBRE", "RUTA"))
+    parser.add_argument("--run", action="append", nargs=2, metavar=("NOMBRE", "RUTA"))
     parser.add_argument("--split", choices=("valid", "test"), default="valid")
     parser.add_argument("--checkpoint", choices=("best", "last"), default="best")
     benchmark = parser.add_mutually_exclusive_group()
@@ -33,7 +35,9 @@ def arguments(argv):
     examples.add_argument("--examples", type=int, help="Máximo por tipo (5); 0 desactiva los ejemplos")
     examples.add_argument("--example-image-id", type=int, action="append", metavar="ID",
                           help="ID COCO de una imagen común a todos los brazos; repetible")
-    parser.add_argument("--selection", type=Path, help="Registro certificado de los dos finalistas")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--selection", type=Path, help="Selección histórica congelada")
+    mode.add_argument("--new-selection", type=Path, help="Selección de validación de una cohorte nueva")
     parser.add_argument("--check-slurm", action="store_true",
                         help="Exige COMPLETED y 0:0 al último trabajo de entrenamiento con sacct")
 
@@ -42,10 +46,20 @@ def arguments(argv):
         data, cascade, yolo, output = argv
         argv = ["--data", data, "--output", output, "--run", "cascade", cascade, "--run", "yolo", yolo]
     args = parser.parse_args(argv)
-    names = [name for name, _ in args.run]
+    if args.new_selection:
+        if args.data or args.run:
+            parser.error("--new-selection resuelve los datos y entrenamientos desde PILLS_WORK")
+        if (args.split, args.checkpoint, args.benchmark, args.warmup, args.iterations, args.check_slurm,
+                args.examples, args.example_image_id) not in (
+                ("test", "best", True, 20, 100, True, None, None), ("test", "best", True, 20, 100, True, 5, None)):
+            parser.error("--new-selection exige --split test --check-slurm y el protocolo final fijado")
+    elif not args.data or not args.run:
+        parser.error("Indica --data y al menos un --run")
+    names = [name for name, _ in args.run or []]
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name) for name in names) or len(set(names)) != len(names):
         parser.error("los nombres deben ser únicos y usar letras, dígitos, guiones o guiones bajos")
-    if not all(path.strip() for path in (args.data, args.output, *(path for _, path in args.run))):
+    paths = (args.output, *(path for _, path in args.run or []))
+    if not all(path.strip() for path in paths) or (args.data is not None and not args.data.strip()):
         parser.error("las rutas no pueden estar vacías")
     if args.warmup < 0 or args.iterations < 1 or (args.examples is not None and args.examples < 0):
         parser.error("revisa --warmup, --iterations y --examples")
@@ -162,8 +176,26 @@ def evaluate(args, legacy):
     from scripts.baseline_data import prepared_manifest, read_json, sha256, verify_files, write_json
     from scripts.verify_baseline import require, verify_evaluation, verify_run
 
-    data = Path(args.data).resolve(strict=True)
-    target = Path(args.output)
+    job_id = os.environ.get("SLURM_JOB_ID")
+    require(bool(job_id), "Falta SLURM_JOB_ID. Envía el lanzador mediante sbatch")
+    new_selection = None
+    if args.new_selection:
+        from scripts.gpu_paths import work_root
+        from scripts.exp009_followup.selection import resolve_final
+
+        selection_bytes = args.new_selection.read_bytes()
+        new_selection = json.loads(selection_bytes)
+        selection_hash = hashlib.sha256(selection_bytes).hexdigest()
+        work = work_root()
+        args.run, target = resolve_final(new_selection, work, args.output)
+        upstream_ids = {row["id"] for candidate in new_selection["candidates"].values()
+                        for row in candidate["jobs"].values()}
+        require(job_id.isdecimal() and job_id not in upstream_ids and os.getenv("SLURM_JOB_NAME"),
+                "La evaluación nueva requiere su propia asignación SLURM con nombre")
+        data = (work / "data/pills-prepared").resolve(strict=True)
+    else:
+        data = Path(args.data).resolve(strict=True)
+        target = Path(args.output)
     require(not target.is_symlink() and not target.exists(), "La salida debe ser un directorio nuevo")
     output = target.resolve()
     require(output.parent.is_dir(), "El directorio padre de la salida debe existir")
@@ -174,9 +206,6 @@ def evaluate(args, legacy):
             "La salida debe quedar separada de los datos y los entrenamientos")
     require(not any(overlaps(data, path) for _, path in runs), "Los datos y entrenamientos deben estar separados")
 
-    job_id = os.environ.get("SLURM_JOB_ID")
-    require(bool(job_id), "Falta SLURM_JOB_ID. Envía el lanzador mediante sbatch")
-    envs = Path(os.environ["STORE"]) / "pills-baseline/envs"
     manifest = prepared_manifest(data)
     verify_files(data, manifest)
     digest = sha256(data / "manifest.json")
@@ -186,7 +215,12 @@ def evaluate(args, legacy):
             f"Hay IDs de ejemplo que no pertenecen a {args.split}")
     images = [image["file_name"] for image in truth["images"][:16]]
     selection = final_contract(args, data, manifest, truth, runs) if args.selection else None
-    selection_hash = sha256(args.selection) if selection else None
+    if new_selection:
+        require(digest == new_selection["dataset_sha256"] and coco_sha == new_selection["coco_sha256"]
+                and len(truth["images"]) == 45 and len(truth["annotations"]) == 47 and len(truth["categories"]) == 8,
+                "La partición de test difiere de la selección nueva")
+    else:
+        selection_hash = sha256(args.selection) if selection else None
 
     entries = {}
     for name, path in runs:
@@ -195,7 +229,14 @@ def evaluate(args, legacy):
         backend = run["backend"]
         require(backend in BACKENDS, f"{name}: backend desconocido {backend!r}")
         require(not legacy or name == backend, f"{name}: backend incorrecto en la interfaz posicional")
-        python = envs / backend / "bin/python"
+        try:
+            from scripts.gpu_paths import backend_python
+        except ModuleNotFoundError as error:
+            if error.name != "scripts.gpu_paths":
+                raise
+            python = Path(os.environ["STORE"]) / "pills-baseline/envs" / backend / "bin/python"
+        else:
+            python = backend_python(backend)
         require(python.is_file() and os.access(python, os.X_OK), f"No hay intérprete ejecutable: {python}")
         status = read_json(path / "status.json")
         require(status["status"] == "complete", f"{name}: entrenamiento incompleto")
@@ -209,6 +250,12 @@ def evaluate(args, legacy):
         train_job = training_job(status)
         if selection:
             check_final_weights(selection, name, path, run, status, selected, checkpoint_sha, train_job)
+        if new_selection:
+            frozen = new_selection["candidates"][name]
+            require((selected, checkpoint_sha, train_job, run["config"], status["best_step"], backend) ==
+                    (work / frozen["checkpoint"], frozen["checkpoint_sha256"], frozen["jobs"]["training"]["id"],
+                     frozen["recipe"], frozen["best_step"], name) and run["config"]["imgsz"] == 640,
+                    f"{name}: el checkpoint difiere de la selección nueva")
         entries[name] = {
             "run": str(path), "backend": backend, "python": str(python),
             "checkpoint": str(selected), "checkpoint_sha256": checkpoint_sha,
@@ -221,6 +268,8 @@ def evaluate(args, legacy):
 
     output.mkdir()
     (output / "eval.job").write_text(f"{job_id}\n", encoding="utf-8")
+    if new_selection:
+        (output / "selection.json").write_bytes(selection_bytes)
     if any(row["backend"] == "yolo" for row in entries.values()):
         settings = output / ".ultralytics"
         settings.mkdir()
@@ -235,7 +284,9 @@ def evaluate(args, legacy):
         "split": args.split, "checkpoint_kind": args.checkpoint, "benchmark": args.benchmark,
         "warmup": args.warmup, "iterations": args.iterations, "examples": examples,
         "example_image_ids": args.example_image_id, "runs": entries,
-        **({"selection_sha256": selection_hash} if selection else {}),
+        **({"selection_sha256": selection_hash} if selection or new_selection else {}),
+        **({"execution": {"mode": new_selection["mode"], "run_id": new_selection["run_id"],
+                          "snapshot_sha256": new_selection["snapshot_sha256"]}} if new_selection else {}),
     })
     common = ["--data", str(data), "--split", args.split, "--checkpoint", args.checkpoint,
               "--warmup", str(args.warmup), "--iterations", str(args.iterations), "--examples", str(examples)]
@@ -257,6 +308,11 @@ def evaluate(args, legacy):
         if selection:
             require(metrics["model_config"] == selection[name]["recipe"] and sha256(args.selection) == selection_hash,
                     f"{name}: la receta o el registro cambiaron durante la evaluación")
+        if new_selection:
+            require(metrics["model_config"] == new_selection["candidates"][name]["recipe"]
+                    and sha256(args.new_selection) == selection_hash
+                    and metrics["code_sha256"]["scripts/evaluate_baseline.py"] == new_selection["evaluator_sha256"],
+                    f"{name}: cambió la receta, la selección o el evaluador durante la ejecución")
         current = benchmark_signature(metrics, args, [entry["imgsz"]] * 2, images)
         require(signature is None or signature == current, f"{name}: benchmark no comparable")
         signature = current

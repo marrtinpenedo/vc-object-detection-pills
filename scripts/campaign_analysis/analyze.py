@@ -104,7 +104,7 @@ def verify_runtime(folder, backend, spec, n_train):
 
 
 def verify_provenance(record, backend, job_id, snapshot, plan):
-    scripts = {name: digest for name, digest in snapshot["sha256"].items() if name.startswith("scripts/")}
+    scripts = {name: digest for name, digest in snapshot["sha256"].items() if Path(name).parent == Path("scripts") and name.endswith(".py")}
     package, version = plan["packages"][backend]
     require(record["code_sha256"] == scripts and record["packages"][package] == version
             and record["hardware"]["job_id"] == job_id, "Código, versión o trabajo distintos")

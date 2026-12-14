@@ -1,6 +1,8 @@
 """CPU integration tests for the shared SLURM launcher."""
 
 import importlib
+from contextlib import redirect_stdout
+from io import StringIO
 import os
 from pathlib import Path
 import shlex
@@ -9,6 +11,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from importlib.util import find_spec
 
 from PIL import Image
@@ -62,7 +65,7 @@ if "--benchmark" in sys.argv:
     size = metadata["run"]["config"]["imgsz"]
     metrics["benchmark"] = dict(batch=1, nominal_shape=[size, size], dtype="fp32",
                                 warmup_iterations=int(opts["--warmup"]), iterations=count,
-                                images=[row["file_name"] for row in read(coco)["images"]],
+                                images=[row["file_name"] for row in read(coco)["images"][:16]],
                                 samples_ms=[10] * count, mean_ms_per_image=10, fps_from_mean=100,
                                 median_ms_per_image=10, p95_ms_per_image=10, scope="common")
 if token == "checkpoint":
@@ -222,6 +225,74 @@ class EvaluationLauncherTest(unittest.TestCase):
         self.assertEqual(self.calls()[0]["backend"], "cascade")
         self.assertIsNone(read_json(out / "solo/metrics.json")["benchmark"])
         self.assertFalse((out / ".ultralytics").exists())
+
+    def test_new_final_invokes_configured_backends_and_records_its_own_receipt(self):
+        from scripts.campaign_analysis.import_results import import_results
+        from scripts.exp009_followup import final_export, selection
+        driver = importlib.import_module("slurm.evaluate")
+        historical = importlib.import_module("experiments.exp-009-final-optimization.final_analysis")
+        work = self.root / "shared storage"
+        data = work / "data/pills-prepared"
+        data.parent.mkdir(parents=True)
+        self.data.rename(data)
+        truth = {
+            "images": [{"id": i, "file_name": f"test{i}.jpg", "width": 12, "height": 12} for i in range(45)],
+            "categories": self.truth["categories"],
+            "annotations": [{"id": i + 1, "image_id": i % 45, "category_id": 1 + i % 8,
+                             "bbox": [2, 2, 8, 8], "area": 64, "iscrowd": 0} for i in range(47)],
+        }
+        write_json(data / "coco/test.json", truth)
+        manifest = read_json(data / "manifest.json")
+        manifest["files"]["coco/test.json"] = sha256(data / "coco/test.json")
+        write_json(data / "manifest.json", manifest)
+        self.digest = sha256(data / "manifest.json")
+        predictions = [{**row, "score": .9} for row in truth["annotations"]]
+        scores, curves, _ = report(coco_eval(truth, predictions))
+        for filename, rows in (("summary.json", scores), ("predictions.json", predictions), ("pr_curves.json", curves)):
+            write_json(self.root / filename, rows)
+        runs, candidates = [], {}
+        for backend, job in (("cascade", "20"), ("yolo", "21")):
+            run = self.training(work / backend / "trial", backend, job=job)
+            runs.append((backend, run))
+            candidates[backend] = {"checkpoint": str((run / "best.pt").relative_to(work)),
+                                   "checkpoint_sha256": sha256(run / "best.pt"),
+                                   "jobs": {"training": {"id": job}, "evaluation": {"id": str(int(job)+2)}},
+                                   "recipe": read_json(run / "run.json")["run"]["config"], "best_step": 30}
+        path = self.root / "selection.json"
+        write_json(path, {"mode": "exp009-new-v1", "run_id": "a" * 32, "snapshot_sha256": "b" * 64,
+                          "candidates": candidates, "dataset_sha256": self.digest, "evaluator_sha256": "old",
+                          "selected_on": "valid", "protocol": selection.PROTOCOL, "operating_point": selection.OPERATING_POINT,
+                          "coco_sha256": sha256(data / "coco/test.json")})
+        output = work / "final-eval"
+        _, args, legacy = driver.arguments(["--new-selection", str(path), "--output", output.name,
+                                            "--split", "test", "--check-slurm"])
+        envs = self.root / "pills-baseline/envs"
+        env = {**self.env, "PILLS_WORK": str(work), "PILLS_ENVS": str(envs),
+               "PILLS_EVAL_ENTRYPOINT": str(REPO / "slurm/evaluate.sh")}
+        with patch.dict(os.environ, env), patch("scripts.exp009_followup.selection.resolve_final",
+                                                return_value=(runs, output)), redirect_stdout(StringIO()):
+            os.environ.pop("STORE", None)
+            driver.evaluate(args, legacy)
+        launch = read_json(output / "launch.json")
+        self.assertEqual(launch["execution"]["mode"], "exp009-new-v1")
+        self.assertEqual(launch["selection_sha256"], sha256(path))
+        self.assertEqual((output / "selection.json").read_bytes(), path.read_bytes())
+        self.assertEqual([row["backend"] for row in self.calls()], ["cascade", "yolo"])
+        self.assertTrue((output / "verified.ok").is_file())
+        archive = self.root / "final-new.tar.gz"
+        with self.assertRaisesRegex(ValueError, "Usa --new"):
+            final_export.export(output, archive)
+        with patch("subprocess.check_output", return_value="99|other-job|COMPLETED|0:0\n"):
+            with self.assertRaises(ValueError):
+                final_export.export(output, archive, new=True)
+        with patch("subprocess.check_output", return_value="99|eval-fixture|COMPLETED|0:0\n"):
+            final_export.export(output, archive, new=True)
+        imported = import_results(archive, self.root / "final-import")
+        self.assertTrue((imported / "new-final-sacct.txt").is_file())
+        checked = self.root / "new-final-analysis"
+        with patch.object(historical, "test_truth", return_value=truth), redirect_stdout(StringIO()):
+            selection.verify_final(imported, data / "manifest.json", self.root / "raw", checked)
+        self.assertEqual(read_json(checked / "evaluation.json")["results"]["yolo"]["map"], scores["map"])
 
     def test_staged_training_config_is_preserved_by_generic_evaluation(self):
         run = self.training(self.root / "freeze-5/train", "yolo")

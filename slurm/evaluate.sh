@@ -23,20 +23,27 @@ cd "${SLURM_SUBMIT_DIR:?Envía el trabajo desde la raíz del repositorio}"
 test -f scripts/evaluate_baseline.py || { printf '%s\n' 'Envía el trabajo desde la raíz del repositorio.' >&2; exit 1; }
 launcher_dir="${PILLS_EVAL_LAUNCHER_DIR:-$PWD/slurm}"
 
-module --force purge
-module load cesga/2022
-module load miniconda3/22.11.1-1
-module load cuda/12.1.1
+gpu_env="$launcher_dir/gpu-env.sh"
+if [[ ! -r "$gpu_env" ]]; then gpu_env="${PILLS_EVAL_ENTRYPOINT%/*}/gpu-env.sh"; fi
+if [[ -r "$gpu_env" ]]; then
+    source "$gpu_env"
+else
+    # Keep two-file deployments into an older checkout usable.
+    module --force purge
+    module load cesga/2022
+    module load miniconda3/22.11.1-1
+    module load cuda/12.1.1
+    unset PYTHONHOME PYTHONPATH
+    export OMP_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
+fi
 set -u
-
-envs="${STORE:?Falta STORE en el entorno de CESGA}/pills-baseline/envs"
-unset PYTHONHOME PYTHONPATH
-export OMP_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
+if [[ -f scripts/gpu_paths.py ]]; then
+    python=$(python3 scripts/gpu_paths.py driver)
+    exec "$python" "$launcher_dir/evaluate.py" "$@"
+fi
 for backend in cascade yolo; do
-    python="$envs/$backend/bin/python"
-    if [[ -x "$python" ]]; then
-        exec "$python" "$launcher_dir/evaluate.py" "$@"
-    fi
+    python="${STORE:?Define STORE para el checkout histórico}/pills-baseline/envs/$backend/bin/python"
+    if [[ -x "$python" ]]; then exec "$python" "$launcher_dir/evaluate.py" "$@"; fi
 done
-printf '%s\n' "No se encontró un intérprete Cascade o YOLO en $envs." >&2
+printf '%s\n' 'No se encontró un intérprete en el árbol histórico.' >&2
 exit 1

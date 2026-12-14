@@ -12,15 +12,9 @@
 #SBATCH --open-mode=append
 set -eo pipefail
 
-module --force purge
-module load cesga/2022
-module load miniconda3/22.11.1-1
-module load cuda/12.1.1
-set -u
-
-cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
+cd "${SLURM_SUBMIT_DIR:?Envía el trabajo desde la raíz del repositorio}"
 test -f scripts/train_baseline.py || { printf '%s\n' 'Envía el trabajo desde la raíz del repositorio.' >&2; exit 1; }
-baseline_work="${STORE:?Falta STORE en el entorno de CESGA}/pills-baseline"
-unset PYTHONHOME PYTHONPATH
-export OMP_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
-exec "$baseline_work/envs/cascade/bin/python" -m scripts.train_baseline cascade "$@"
+source slurm/gpu-env.sh
+set -u
+python=$(python3 scripts/gpu_paths.py cascade)
+exec "$python" -m scripts.train_baseline cascade "$@"
