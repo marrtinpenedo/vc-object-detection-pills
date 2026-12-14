@@ -6,6 +6,8 @@ Las tablas y figuras publicadas están en [`analysis/`](../analysis/). Los archi
 
 ## Reproducción local
 
+Para recalcular solo las métricas finales de test, use el [procedimiento abreviado](../../../../docs/reproducibility.md#2-replay-the-final-test-on-cpu). El bloque siguiente reconstruye también las fases A–D y la selección en validación.
+
 Ejecutar desde la raíz del repositorio con Python 3.11, NumPy 1.26.4, pycocotools 2.0.8, Pillow 10.4.0, matplotlib 3.9.4 y PyYAML 6.0.4. Definir `PILLS_PYTHON` si se usa un entorno CPU específico. `PILLS_DATASET` puede apuntar al directorio de las anotaciones originales. Las imágenes se usan para figuras de ejemplo cuando están disponibles. El procedimiento puntúa predicciones archivadas en CPU.
 
 ```bash
@@ -15,6 +17,7 @@ Ejecutar desde la raíz del repositorio con Python 3.11, NumPy 1.26.4, pycocotoo
   baseline=experiments/exp-008-cascade-freezing/results/evidence/exp008-validation.tar.xz
   data="${PILLS_DATASET:-data/pills-sxdht}"
   py="${PILLS_PYTHON:-python3}"
+  mkdir -p results
   out=$(mktemp -d results/exp009-replay.XXXXXX)
   export MPLBACKEND=Agg
   (cd "$evidence" && sha256sum -c SHA256SUMS)
