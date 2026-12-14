@@ -1,7 +1,9 @@
 """Resolve GPU work directories and interpreter paths without importing ML packages."""
 import argparse
+import json
 import os
 from pathlib import Path
+import subprocess
 
 
 def work_root(explicit=None):
@@ -34,6 +36,33 @@ def executable(path):
     if not path.is_file() or not os.access(path, os.X_OK):
         raise ValueError(f"No hay intérprete ejecutable: {path}")
     return path
+
+
+def numerical_versions(backend, packages, python):
+    libraries = ("torch", "torchvision", "numpy", "opencv-python", "pillow", "pycocotools")
+    detector = {"yolo": "ultralytics", "cascade": "detectron2"}[backend]
+    versions = {name.lower().replace("_", "-"): version for name, version in packages.items()}
+    missing = [name for name in (*libraries, detector) if not versions.get(name)]
+    if missing:
+        raise ValueError(f"{backend}: faltan versiones numéricas de {', '.join(missing)}")
+    return {"python": ".".join(python.split(".")[:2]),
+            **{name: versions[name] for name in (*libraries, detector)}}
+
+
+def verify_numerical_environment(python, backend, expected):
+    probe = """import importlib.metadata as metadata
+import json
+import platform
+
+packages = {d.metadata["Name"]: d.version for d in metadata.distributions() if d.metadata["Name"]}
+print(json.dumps({"packages": packages, "python": platform.python_version()}))
+"""
+    installed = json.loads(subprocess.check_output([str(python), "-c", probe], text=True))
+    observed = numerical_versions(backend, installed["packages"], installed["python"])
+    if observed != expected:
+        changed = ", ".join(name for name, version in observed.items() if expected.get(name) != version)
+        raise ValueError(f"{backend}: versiones numéricas distintas a entrenamiento y validación: {changed}")
+    return observed
 
 
 def main():

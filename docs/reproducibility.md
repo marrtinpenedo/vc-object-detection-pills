@@ -2,7 +2,7 @@
 
 ## 1. Read the archived results
 
-Start with the [final report](../experiments/exp-009-final-optimization/final-results.md). The [test analysis directory](../experiments/exp-009-final-optimization/results/analysis/test/) contains ready-to-read figures and CSVs. The [evidence inventory](../experiments/exp-009-final-optimization/results/evidence/README.md) describes the archived predictions, deployment packages, validation records, hashes and SLURM receipts. Browsing these artifacts requires no local setup.
+Start with the [final report](../experiments/exp-009-final-optimization/final-results.md). The [test analysis directory](../experiments/exp-009-final-optimization/results/analysis/test/) contains ready-to-read figures and CSVs. The [evidence inventory](../experiments/exp-009-final-optimization/results/evidence/README.md) describes the archived predictions, deployment packages, validation records, hashes and SLURM receipts. Browsing these artifacts requires no local setup. The [results index](results-index.md) maps runs to their archived evidence and revised figures.
 
 ## 2. Replay the final test on CPU
 
@@ -32,6 +32,10 @@ For an existing dataset copy, set `PILLS_DATASET` to its root. Relative paths in
 The command verifies the archive SHA-256 inventory, imports phase C's snapshot and manifest and the final-test predictions, and runs the existing EXP-009 analyzer with the frozen validation selection and final SLURM receipt. It writes into a new ignored directory under `results/exp009-test-replay.*/test/`. Compare `resumen.csv` with the [archived metrics CSV](../experiments/exp-009-final-optimization/results/analysis/test/resumen.csv). The replay scores the archived boxes and recalculates the A100 timing summaries from stored samples. It requires no model weights, CUDA, Ultralytics or Detectron2.
 
 To regenerate phases A–D and rederive the checkpoint selection as well, use the [full evidence replay](../experiments/exp-009-final-optimization/results/evidence/README.md#reproducción-local). That procedure needs the original annotations for validation and test.
+
+For the baselines and EXP-001–009, [regenerate the 345-figure catalog](evaluation-figures.md#reproduce-the-catalog-on-cpu) or use its `--verify-only` mode to replay all 95 evaluation exports with annotation files alone. The derived catalog uses separate output directories and leaves the archived figures available for comparison.
+
+The [CPU workflow](../.github/workflows/cpu.yml) checks the result index, local links, shell and Python syntax, evidence hashes and compatible tests. Tests that require an optional local dataset or unavailable tooling report their skip reasons. With a local dataset and the CPU environment active, run `python -m unittest discover -s tests -v` from the repository root to exercise the applicable dataset checks.
 
 ## 3. Retrain and evaluate on GPU
 

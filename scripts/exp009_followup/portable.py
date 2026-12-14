@@ -45,6 +45,7 @@ def bundle(output):
         engine.EXP008, Path("slurm/evaluate.sh"), Path("slurm/evaluate.py"),
         Path("scripts/exp009_followup/portable.py"), Path("scripts/exp009_followup/selection.py"),
         Path("scripts/exp009_followup/recipes.py"), Path("scripts/exp009_followup/final_export.py"),
+        Path("scripts/exp009_followup/ranking.py"),
     ))
 
 

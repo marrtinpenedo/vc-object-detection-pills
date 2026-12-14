@@ -163,13 +163,17 @@ def example(source, truth_image, groups, names, title, reason=None):
     scale = 544 / side
     photo = photo.resize(tuple(round(value * scale) for value in photo.size), Image.Resampling.LANCZOS)
     records = [(kind, row) for kind in ("tp", "fp", "fn") for row in groups[kind]]
-    width = max(photo.width + 420, 890)
+    key_x = 38 + photo.width
+    key_font = photo_font(19, True)
+    title_font = photo_font(24, True)
+    labels = [f"{kind.upper()} · {names[row['category_id']]}" for kind, row in records]
+    label_width = max((key_font.getbbox(label)[2] for label in labels), default=0)
+    width = max(photo.width + 420, 890, key_x + 44 + label_width + 16, 32 + title_font.getbbox(title)[2])
     height = max(photo.height + 132, len(records)*64 + 177)
     canvas = Image.new("RGB", (width, height), "white")
     canvas.paste(photo, (16, 62))
     draw = ImageDraw.Draw(canvas)
-    draw.text((16, 13), title, font=photo_font(24, True), fill=INK)
-    key_x = 38 + photo.width
+    draw.text((16, 13), title, font=title_font, fill=INK)
     draw.text((key_x, 64), f"Score ≥ {OPERATING_SCORE:.2f} · IoU ≥ {OPERATING_IOU:.2f}",
               font=photo_font(19, True), fill=INK)
     if reason:
@@ -199,8 +203,7 @@ def example(source, truth_image, groups, names, title, reason=None):
         yy = 124 + (index - 1)*64
         draw.rounded_rectangle((key_x, yy, key_x + 33, yy + 28), radius=5, fill=dark)
         draw.text((key_x + 16, yy + 14), str(index), font=photo_font(16, True), fill="white", anchor="mm")
-        draw.text((key_x+44, yy-1), f"{kind.upper()} · {names[row['category_id']]}",
-                  font=photo_font(19, True), fill=INK)
+        draw.text((key_x+44, yy-1), labels[index-1], font=key_font, fill=INK)
         detail = f"Prediction score {row['score']:.4f}" if "score" in row else "Ground truth · no prediction score"
         draw.text((key_x+44, yy+25), detail, font=photo_font(16), fill=INK)
 

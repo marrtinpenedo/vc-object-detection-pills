@@ -1,5 +1,7 @@
 # EXP-001 · Tasa de aprendizaje inicial de YOLOv10-S
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-001) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado** `cerrado` tras evaluación en `valid`
 
 [Hallazgos y decisión en validación](findings.md) · [Inventario y procedencia](results/README.md)

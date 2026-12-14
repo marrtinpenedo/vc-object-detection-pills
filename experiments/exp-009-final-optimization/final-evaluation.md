@@ -190,7 +190,7 @@ done
 (cd results/exp009-new-selection && sha256sum selection.json > selection.sha256)
 ```
 
-La selección comprueba los inventarios, el encadenamiento de fases, la equivalencia de recetas, las reevaluaciones COCO de validación y la contabilidad. Aplica la regla emparejada y la semilla mediana de la sección anterior. El registro contiene rutas relativas a la raíz configurada y huellas de los pesos y recibos elegidos. Revise el registro y traslade el JSON y su suma al entorno donde están los entrenamientos.
+La selección comprueba los inventarios, el encadenamiento de fases, la equivalencia de recetas, las reevaluaciones COCO de validación y la contabilidad. Aplica la regla emparejada y la semilla mediana de la sección anterior. El registro contiene rutas relativas a la raíz configurada, las huellas de las 21 evaluaciones que intervienen en la selección y las de los pesos y recibos elegidos. Revise el registro y traslade el JSON y su suma al entorno donde están los entrenamientos.
 
 ### Evaluar en una asignación nueva
 
@@ -202,7 +202,7 @@ sbatch --export=ALL --job-name=exp009-new-test slurm/evaluate.sh \
   --new-selection "$selection_dir/selection.json" --output final-first --split test --check-slurm
 ```
 
-El lanzador comprueba la huella y la ruta de cada checkpoint, los trabajos registrados, la receta, la partición de test y el snapshot antes de evaluar. Ejecuta los dos detectores secuencialmente en la misma asignación. Guarda `selection.json`, `launch.json`, `eval.job` y `verified.ok` en la nueva salida. Para recuperar esa salida con su contabilidad, use `"$control" -m scripts.exp009_followup.final_export --new "$PILLS_WORK/results/exp009-new/$RUN_ID/final-first" "$exports/final-first.tar.gz"`. El recibo nuevo se identifica como `new-final-sacct.txt`. Tras recuperar el tar, el verificador local comprueba la selección y la contabilidad, vuelve a puntuar las cajas en CPU y guarda `evaluation.json` en un directorio nuevo. Las latencias se leen de la asignación GPU de esta cohorte. Defina `local_final_archive` con la ruta del tar recuperado.
+El lanzador comprueba la huella y la ruta de cada checkpoint, los trabajos registrados, la receta, la partición de test y el snapshot antes de evaluar. Lee las métricas de validación de la propia cohorte, coteja sus huellas y aplica de nuevo la regla de selección. Para cada detector, el intérprete configurado debe coincidir con las versiones numéricas registradas durante el entrenamiento y la validación del candidato. La comparación cubre la versión mayor y menor de Python, PyTorch, torchvision, NumPy, OpenCV, Pillow, pycocotools y su framework de detección. Ejecuta los dos detectores secuencialmente en la misma asignación. Guarda `selection.json`, `launch.json`, `eval.job` y `verified.ok` en la nueva salida. Para recuperar esa salida con su contabilidad, use `"$control" -m scripts.exp009_followup.final_export --new "$PILLS_WORK/results/exp009-new/$RUN_ID/final-first" "$exports/final-first.tar.gz"`. El recibo nuevo se identifica como `new-final-sacct.txt`. Tras recuperar el tar, el verificador local comprueba la selección y la contabilidad, vuelve a puntuar las cajas en CPU y guarda `evaluation.json` en un directorio nuevo. Las latencias se leen de la asignación GPU de esta cohorte. Defina `local_final_archive` con la ruta del tar recuperado.
 
 ```bash
 .venv/bin/python -m scripts.campaign_analysis.import_results \

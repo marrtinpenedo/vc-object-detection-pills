@@ -1,13 +1,15 @@
 """Generate and validate the selection receipt for a new EXP-009 cohort."""
 from importlib import import_module
 from pathlib import Path
+from statistics import mean
 
 from scripts import campaign as engine
 from scripts.baseline_data import read_json, sha256, write_json
 from scripts.exp009_followup import portable
+from scripts.exp009_followup.ranking import SENSITIVITY, score_winners
+from scripts.gpu_paths import numerical_versions
 from scripts.exp009_followup.recipes import CONFIRMATION_ARMS, SMOKE, recipe
 
-SENSITIVITY = "map_without_ibuphil_600_mg"
 PROTOCOL = {"split": "test", "checkpoint": "best", "benchmark": True, "warmup": 20,
             "iterations": 100, "examples": 5, "check_slurm": True}
 OPERATING_POINT = {"score": .25, "iou": .50}
@@ -62,13 +64,27 @@ def validate_imports(imports, dataset):
     return run_id, snapshot, work, cohorts, rows
 
 
+def validation_inputs():
+    yolo = {}
+    for arm, name in CONFIRMATION_ARMS.items():
+        yolo[arm, 2026] = ("B" if name.endswith("-photo") else "A", name)
+        for seed in (2027, 2028):
+            yolo[arm, seed] = ("C", f"{arm.lower()}-s{seed}")
+    return yolo, [("008", "e100-f000"), ("D", "e100-f000-s2027"), ("D", "e100-f000-s2028")]
+
+
+def validation_file(cohort, name):
+    node = f"eval-{name}"
+    attempt = cohort["accepted"][node]["attempt"]
+    return engine.attempt_dir(cohort["root"], node, attempt) / "evaluation/metrics.json"
+
+
 def finalists(rows):
     confirmation = import_module("experiments.exp-009-final-optimization.confirmation")
-    provenance = {}
+    provenance, cascade = validation_inputs()
     for arm, name in CONFIRMATION_ARMS.items():
         phase = "B" if name.endswith("-photo") else "A"
         reference = rows[phase, name]
-        provenance[arm, 2026] = (phase, name)
         if phase == "B":
             previous = rows["A", name.removesuffix("-photo")]
             engine.require(previous["effective"] == reference["effective"],
@@ -79,22 +95,16 @@ def finalists(rows):
             effective = reference["effective"]
             engine.require({**effective, "args": {**effective["args"], "seed": seed}} == new["effective"],
                            f"Receta de C no comparable con su referencia: {key[1]}")
-            provenance[arm, seed] = key
-    cascade = [("008", "e100-f000"), ("D", "e100-f000-s2027"), ("D", "e100-f000-s2028")]
     original = rows[cascade[0]]["effective"]
     for seed, key in zip(confirmation.CONFIRMATION_SEEDS, cascade[1:], strict=True):
         engine.require({**original, "SEED": seed} == rows[key]["effective"], f"Receta Cascade distinta: {key[1]}")
-    for keys, label in ((list(provenance.values()), "YOLO"), (cascade, "Cascade")):
-        standard = rows[keys[0]]["packages"]
-        libraries = confirmation.NUMERICAL_PACKAGES if label == "YOLO" else tuple(
-            "detectron2" if name == "ultralytics" else name for name in confirmation.NUMERICAL_PACKAGES)
-        engine.require(all(all(rows[key]["packages"][stage].get(name) == standard[stage][name]
-                               for stage in ("training", "evaluation") for name in libraries) for key in keys),
-                       f"Versiones no comparables para {label}")
-    arm, seed, eligible = confirmation.choose({key: rows[source]["values"] for key, source in provenance.items()})
-    ranked = sorted(zip(confirmation.SEEDS, cascade, strict=True), key=lambda pair: (
-        rows[pair[1]]["values"]["map"], rows[pair[1]]["values"][SENSITIVITY], pair[0]))
-    return {"yolo": provenance[arm, seed], "cascade": ranked[1][1]}, eligible
+    for backend, keys in (("yolo", provenance.values()), ("cascade", cascade)):
+        versions = [numerical_versions(backend, rows[key]["packages"][stage],
+                                      rows[key]["audit"][f"{stage}_hardware"]["python"])
+                    for key in keys for stage in ("training", "evaluation")]
+        engine.require(all(row == versions[0] for row in versions),
+                       f"Versiones no comparables entre entrenamiento y validación: {backend}")
+    return score_winners({key: row["values"] for key, row in rows.items()}, provenance, cascade)
 
 
 def candidate(work, run_id, phase, name, cohort, result):
@@ -110,7 +120,10 @@ def candidate(work, run_id, phase, name, cohort, result):
     checkpoint = files["training"] / status["best_checkpoint"]
     engine.require(work / checkpoint == Path(result["audit"]["checkpoint_path"]),
                    "La ruta evaluada no pertenece a la raíz del entrenamiento nuevo")
+    backend = manifest["nodes"][training]["backend"]
     return {"phase": phase, "arm": name, "recipe": manifest["recipes"][name],
+            "numerical_versions": numerical_versions(backend, result["packages"]["evaluation"],
+                                                     result["audit"]["evaluation_hardware"]["python"]),
             "validation": {k: result["values"][k] for k in ("map", SENSITIVITY, "best_epoch")},
             "checkpoint": str(checkpoint), "checkpoint_sha256": result["audit"]["checkpoint_sha256"],
             "best_step": status["best_step"], "jobs": attempts, "runs": {k: str(v) for k, v in files.items()},
@@ -122,6 +135,8 @@ def candidate(work, run_id, phase, name, cohort, result):
 def select(imports, dataset, output):
     run_id, snapshot, work, cohorts, rows = validate_imports(imports, dataset)
     selected, eligible = finalists(rows)
+    yolo, cascade = validation_inputs()
+    required = set(yolo.values()) | set(cascade)
     prepared = cohorts["C"]["root"] / "prepared-manifest.json"
     code = read_json(cohorts["C"]["root"] / "snapshot.json")
     record = {"mode": portable.NEW, "run_id": run_id, "snapshot_sha256": snapshot, "selected_on": "valid",
@@ -131,6 +146,8 @@ def select(imports, dataset, output):
               "sources": {phase: cohort["reference"] | {
                   "inventory_sha256": sha256(cohort["root"] / "export.sha256.json")
               } for phase, cohort in cohorts.items()},
+              "validation_exports": {f"{phase}/{name}": sha256(validation_file(cohorts[phase], name))
+                                     for phase, name in sorted(required)},
               "eligible_yolo_recipes": eligible, "candidates": {
                   key: candidate(work, run_id, phase, name, cohorts[phase], rows[phase, name])
                   for key, (phase, name) in selected.items()
@@ -148,6 +165,48 @@ def safe_path(root, filename):
     return selected
 
 
+def confirm_winners(receipt, root, snapshot):
+    yolo, cascade = validation_inputs()
+    required = set(yolo.values()) | set(cascade)
+    engine.require(set(receipt["validation_exports"]) == {f"{phase}/{name}" for phase, name in required},
+                   "Faltan resultados para repetir la regla de selección")
+    cohorts, values = {}, {}
+    for phase in sorted({p for p, _ in required}):
+        phase_root = root / phase.lower()
+        manifest, accepted = portable.live_phase(phase_root, phase, receipt["run_id"], snapshot)
+        reference = receipt["sources"][phase]
+        engine.require(portable.phase_reference(phase_root, accepted) ==
+                       {key: reference[key] for key in ("manifest_sha256", "jobs")},
+                       f"Los recibos de validación cambiaron: {phase}")
+        cohorts[phase] = {"root": phase_root, "manifest": manifest, "accepted": accepted}
+    for phase, name in sorted(required):
+        cohort = cohorts[phase]
+        path = validation_file(cohort, name)
+        scores = read_json(path)
+        plan = cohort["manifest"]["plan"]
+        job = cohort["accepted"][f"eval-{name}"]
+        engine.require(sha256(path) == receipt["validation_exports"][f"{phase}/{name}"]
+                       and (scores["split"], scores["checkpoint_kind"]) == ("valid", "best")
+                       and scores["hardware"]["job_id"] == job["id"]
+                       and scores["coco_sha256"] == plan["valid_coco_sha256"]
+                       and scores["dataset_manifest_sha256"] == plan["dataset_manifest_sha256"]
+                       and scores["model_config"] == cohort["manifest"]["recipes"][name],
+                       f"Exportación de validación incompatible: {phase}/{name}")
+        values[phase, name] = {"map": scores["map"], SENSITIVITY: mean(
+            row["ap"] for row in scores["per_class"] if row["name"] != "Ibuphil 600 mg"
+        )}
+    winners, eligible = score_winners(values, yolo, cascade)
+    engine.require(receipt["eligible_yolo_recipes"] == eligible and
+                   set(receipt["candidates"]) == set(winners),
+                   "La selección no coincide con la regla de selección en validación")
+    for backend, key in winners.items():
+        candidate = receipt["candidates"][backend]
+        engine.require((candidate["phase"], candidate["arm"]) == key and
+                       all(candidate["validation"][field] == value for field, value in values[key].items()),
+                       f"{backend}: el candidato no coincide con la regla de selección en validación")
+    return cohorts
+
+
 def resolve_final(selection, work, output_name):
     engine.require(selection.get("mode") == portable.NEW and selection.get("selected_on") == "valid"
                    and selection["protocol"] == PROTOCOL and selection["operating_point"] == OPERATING_POINT,
@@ -162,18 +221,16 @@ def resolve_final(selection, work, output_name):
     output = Path(output_name)
     engine.require(output.name == output_name and output_name not in (".", "..", "")
                    and output_name.startswith("final-"), "Usa un nombre nuevo final-* dentro de la cohorte")
+    cohorts = confirm_winners(selection, root, snapshot)
     runs = []
     for backend in ("cascade", "yolo"):
         row = selection["candidates"][backend]
         phase, arm = row["phase"], row["arm"]
         engine.require(phase in (("008", "D") if backend == "cascade" else ("A", "B", "C")),
                        "La fase del candidato pertenece a otro backend")
-        phase_root = root / phase.lower()
-        manifest, accepted = portable.live_phase(phase_root, phase, run_id, snapshot)
-        reference = selection["sources"][phase]
-        engine.require(portable.phase_reference(phase_root, accepted) ==
-                       {key: reference[key] for key in ("manifest_sha256", "jobs")} and row["recipe"] == manifest["recipes"][arm],
-                       "El checkpoint no pertenece a los recibos seleccionados")
+        cohort = cohorts[phase]
+        phase_root, manifest, accepted = (cohort[key] for key in ("root", "manifest", "accepted"))
+        engine.require(row["recipe"] == manifest["recipes"][arm], "Receta distinta de los recibos seleccionados")
         for kind, node in (("training", f"train-{arm}"), ("evaluation", f"eval-{arm}")):
             job = accepted[node]
             expected = engine.attempt_dir(phase_root, node, job["attempt"]) / kind
@@ -201,6 +258,9 @@ def resolve_final(selection, work, output_name):
                        and metadata["hardware"]["job_id"] == row["jobs"]["training"]["id"]
                        and scores["hardware"]["job_id"] == row["jobs"]["evaluation"]["id"],
                        "Checkpoint, configuración o validación distintos de la selección")
+        engine.require(numerical_versions(backend, metadata["packages"], metadata["hardware"]["python"]) ==
+                       numerical_versions(backend, scores["packages"], scores["hardware"]["python"]) == row["numerical_versions"],
+                       f"{backend}: versiones numéricas distintas en entrenamiento y validación")
         runs.append((backend, train))
     return runs, root / output
 
@@ -255,7 +315,10 @@ def verify_final(root, prepared, dataset, output):
                        and entry["training_job_id"] == candidate["jobs"]["training"]["id"]
                        and entry["training_slurm"] == "COMPLETED|0:0"
                        and scored["hardware"]["job_id"] == job
-                       and scored["code_sha256"][portable.EVALUATOR] == receipt["evaluator_sha256"],
+                       and scored["code_sha256"][portable.EVALUATOR] == receipt["evaluator_sha256"]
+                       and numerical_versions(backend, scored["packages"], scored["hardware"]["python"])
+                       == candidate["numerical_versions"]
+                       == entry["numerical_versions"],
                        f"Procedencia de evaluación distinta para {backend}")
         current = benchmark_signature(scored, arguments, [640, 640], images)
         engine.require(signature is None or signature == current, "Las mediciones proceden de asignaciones distintas")

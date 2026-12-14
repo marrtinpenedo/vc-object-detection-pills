@@ -11,11 +11,11 @@ from scripts.campaign_analysis.analyze import load_dataset
 from scripts.campaign_analysis.import_results import require
 from scripts.campaign_analysis.reporting import SENSITIVITY, save, write_csv
 from scripts.exp009_followup.bundle import confirmation_references, plan_path
+from scripts.exp009_followup.ranking import SEEDS, adoption, choose, deltas
 from scripts.exp009_followup.recipes import CONFIRMATION_ARMS, CONFIRMATION_SEEDS
 
 followup = import_module("experiments.exp-009-final-optimization.followup")
 
-SEEDS = (2026, *CONFIRMATION_SEEDS)
 METRICS = ("map", SENSITIVITY, "ap50", "ap75", "precision", "recall", "mean_ms_per_image", "p95_ms_per_image")
 NUMERICAL_PACKAGES = ("ultralytics", "torch", "torchvision", "numpy", "opencv-python", "pillow", "pycocotools")
 PRIORITY = (("F", "D"), ("E", "C"), ("D", "B"))
@@ -28,29 +28,6 @@ INTERACTIONS = {
 
 def descriptive(values):
     return {"mean": mean(values), "sample_sd": stdev(values), "n": len(values)}
-
-
-def deltas(rows, variant, control, metric):
-    return [rows[variant, seed][metric] - rows[control, seed][metric] for seed in SEEDS]
-
-
-def adoption(rows, variant, control):
-    official = deltas(rows, variant, control, "map")
-    sensitivity = deltas(rows, variant, control, SENSITIVITY)
-    return mean(official) >= .01 and mean(sensitivity) >= 0 and sum(d > 0 for d in official) >= 2
-
-
-def choose(rows):
-    """Apply the prespecified paired rule and rank eligible recipes by mean mAP."""
-    matched = {"B": "A", "C": "A", "D": "B", "E": "C", "F": "D"}
-    eligible = ["A"]
-    for arm, control in matched.items():
-        if adoption(rows, arm, control) and adoption(rows, arm, "A"):
-            eligible.append(arm)
-    winner = max(eligible, key=lambda arm: (mean(rows[arm, s]["map"] for s in SEEDS),
-                                            mean(rows[arm, s][SENSITIVITY] for s in SEEDS), -ord(arm)))
-    middle = sorted(SEEDS, key=lambda s: (rows[winner, s]["map"], rows[winner, s][SENSITIVITY], s))[1]
-    return winner, middle, eligible
 
 
 def paired_rows(values, metrics, interactions=True):

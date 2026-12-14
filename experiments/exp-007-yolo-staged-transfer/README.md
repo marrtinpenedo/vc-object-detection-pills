@@ -1,5 +1,7 @@
 # EXP-007 · Fine-tuning por etapas de YOLOv10-S
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#exp-007) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 **Estado** Cerrado en `valid`. B confirma `freeze-15`. La ampliación C selecciona `freeze-20` y deja `freeze-30` como alternativa de menor coste.
 
 [Hallazgos](findings.md) · [Inventario de evidencias](results/README.md)

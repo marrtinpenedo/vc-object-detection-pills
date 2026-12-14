@@ -1,6 +1,7 @@
 """CPU integration tests for the shared SLURM launcher."""
 
 import importlib
+import json
 from contextlib import redirect_stdout
 from io import StringIO
 import os
@@ -55,9 +56,9 @@ metrics.update(
     split=opts["--split"], coco_sha256=hashlib.sha256(coco.read_bytes()).hexdigest(),
     dataset_manifest_sha256=metadata["run"]["dataset_manifest_sha256"],
     image_ids=[row["id"] for row in read(coco)["images"]], model_config=metadata["run"]["config"],
-    git_head=metadata["git_head"], code_sha256=metadata["code_sha256"], packages={},
+    git_head=metadata["git_head"], code_sha256=metadata["code_sha256"], packages=metadata.get("packages", {}),
     hardware=dict(job_id=os.environ["SLURM_JOB_ID"], gpu="A100", host="node", compute_capability=[8, 0],
-                  nvidia_driver="driver", cuda_runtime="12.1"),
+                  nvidia_driver="driver", cuda_runtime="12.1", python="3.11.18"),
     benchmark=None,
 )
 if "--benchmark" in sys.argv:
@@ -128,6 +129,9 @@ class EvaluationLauncherTest(unittest.TestCase):
             exe = shlex.quote(sys.executable)
             interpreter.write_text(
                 "#!/bin/bash\n"
+                f'if [[ $1 == -c && -n ${{EVAL_TEST_PACKAGES_{backend.upper()}:-}} ]]; then\n'
+                f'  printf "%s\\n" "$EVAL_TEST_PACKAGES_{backend.upper()}"; exit 0\n'
+                'fi\n'
                 'if [[ $1 == -m && $2 == scripts.evaluate_baseline ]]; then\n'
                 f'  shift 2; EVAL_TEST_BACKEND={backend} exec {exe} {shlex.quote(str(mock))} "$@"\n'
                 f'fi\nexec {exe} "$@"\n'
@@ -229,6 +233,7 @@ class EvaluationLauncherTest(unittest.TestCase):
     def test_new_final_invokes_configured_backends_and_records_its_own_receipt(self):
         from scripts.campaign_analysis.import_results import import_results
         from scripts.exp009_followup import final_export, selection
+        from scripts.gpu_paths import numerical_versions
         driver = importlib.import_module("slurm.evaluate")
         historical = importlib.import_module("experiments.exp-009-final-optimization.final_analysis")
         work = self.root / "shared storage"
@@ -250,14 +255,20 @@ class EvaluationLauncherTest(unittest.TestCase):
         scores, curves, _ = report(coco_eval(truth, predictions))
         for filename, rows in (("summary.json", scores), ("predictions.json", predictions), ("pr_curves.json", curves)):
             write_json(self.root / filename, rows)
-        runs, candidates = [], {}
+        runs, candidates, packages = [], {}, {}
         for backend, job in (("cascade", "20"), ("yolo", "21")):
             run = self.training(work / backend / "trial", backend, job=job)
+            info = read_json(run / "run.json")
+            info["packages"] = {name: "1.0" for name in ("torch", "torchvision", "numpy", "opencv-python",
+                                                       "pillow", "pycocotools", "ultralytics", "detectron2")}
+            versions = numerical_versions(backend, info["packages"], "3.11.18")
+            write_json(run / "run.json", info)
+            packages[f"EVAL_TEST_PACKAGES_{backend.upper()}"] = json.dumps({"packages": info["packages"], "python": "3.11.18"})
             runs.append((backend, run))
             candidates[backend] = {"checkpoint": str((run / "best.pt").relative_to(work)),
                                    "checkpoint_sha256": sha256(run / "best.pt"),
                                    "jobs": {"training": {"id": job}, "evaluation": {"id": str(int(job)+2)}},
-                                   "recipe": read_json(run / "run.json")["run"]["config"], "best_step": 30}
+                                   "recipe": info["run"]["config"], "best_step": 30, "numerical_versions": versions}
         path = self.root / "selection.json"
         write_json(path, {"mode": "exp009-new-v1", "run_id": "a" * 32, "snapshot_sha256": "b" * 64,
                           "candidates": candidates, "dataset_sha256": self.digest, "evaluator_sha256": "old",
@@ -267,11 +278,21 @@ class EvaluationLauncherTest(unittest.TestCase):
         _, args, legacy = driver.arguments(["--new-selection", str(path), "--output", output.name,
                                             "--split", "test", "--check-slurm"])
         envs = self.root / "pills-baseline/envs"
-        env = {**self.env, "PILLS_WORK": str(work), "PILLS_ENVS": str(envs),
+        env = {**self.env, **packages, "PILLS_WORK": str(work), "PILLS_ENVS": str(envs),
                "PILLS_EVAL_ENTRYPOINT": str(REPO / "slurm/evaluate.sh")}
         with patch.dict(os.environ, env), patch("scripts.exp009_followup.selection.resolve_final",
                                                 return_value=(runs, output)), redirect_stdout(StringIO()):
             os.environ.pop("STORE", None)
+            observed = json.loads(packages["EVAL_TEST_PACKAGES_YOLO"])
+            variants = {"torch": {**observed, "packages": {**observed["packages"], "torch": "2.0"}},
+                        "python": {**observed, "python": "3.12.0"}}
+            for dependency, changed in variants.items():
+                with self.subTest(dependency=dependency):
+                    with patch.dict(os.environ, {"EVAL_TEST_PACKAGES_YOLO": json.dumps(changed)}):
+                        with self.assertRaisesRegex(ValueError, f"yolo.*{dependency}"):
+                            driver.evaluate(args, legacy)
+                    self.assertFalse(output.exists())
+                    self.assertEqual(self.calls(), [])
             driver.evaluate(args, legacy)
         launch = read_json(output / "launch.json")
         self.assertEqual(launch["execution"]["mode"], "exp009-new-v1")

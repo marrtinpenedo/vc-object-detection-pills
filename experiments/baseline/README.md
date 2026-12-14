@@ -1,5 +1,7 @@
 # Baselines de detección de pastillas
 
+[Figuras revisadas y regeneración](../../docs/evaluation-figures.md#baseline) · [Índice de entrenamientos y evaluaciones](../../docs/results-index.md)
+
 [Hallazgos y decisiones en validación](findings.md) · [Artefactos publicados](results/README.md)
 
 ## A. Objetivo y uso de los datos
