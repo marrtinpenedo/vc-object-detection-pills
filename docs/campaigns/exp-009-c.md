@@ -1,5 +1,7 @@
 # EXP-009 C · Confirmación final de YOLO
 
+Esta guía documenta los paquetes históricos. Para repetir el diseño con trabajos propios, siga la [ejecución nueva de EXP-009](../../experiments/exp-009-final-optimization/final-evaluation.md#ejecución-nueva-desde-otra-cuenta).
+
 C usa el snapshot inmutable de EXP-009 A y B, `8254e3e0bfa68bebfd6e8a8090b8c8a55fb759989bdf345b6954762357114ef3`. El paquete comprueba los 20 archivos del snapshot, la receta de cada referencia de 2026 y sus hashes de inventario, predicciones y `best`. Cuatro referencias corresponden a A y dos a B. El manifiesto incluye sus IDs de preflight, entrenamiento y evaluación. [Manifiesto C](../../configs/campaign/exp-009-c.json) · [Resultados que motivan la confirmación](../../experiments/exp-009-final-optimization/findings.md#fase-c--diseño-de-la-confirmación)
 
 | ID | Freezing | Afín + Mosaic | Fotometría | Referencia de 2026 |
@@ -21,7 +23,7 @@ En el portátil, desde la raíz del checkout EXP-009:
 
 ```bash
 (cd results && sha256sum -c exp-009-c.tar.gz.sha256)
-scp results/exp-009-c.tar.gz{,.sha256} USUARIO_CESGA@ft3.cesga.es:
+scp results/exp-009-c.tar.gz{,.sha256} "${CESGA_SSH:?Define CESGA_SSH}:"
 ```
 
 En CESGA:
@@ -37,7 +39,7 @@ En CESGA:
 )
 ```
 
-El lanzador usa `$STORE/pills-baseline` o el árbol especificado con `PILLS_CAMPAIGN_WORK`. La raíz de resultados predeterminada es `results/exp-009-c` dentro de ese árbol. Las operaciones de seguimiento y exportación deben usar la misma raíz y el mismo controlador.
+El lanzador histórico usa `$STORE/pills-baseline` o el árbol especificado con `PILLS_CAMPAIGN_WORK`. El flujo nuevo usa las [variables comunes](../cesga.md#acceso-y-almacenamiento). La raíz de resultados predeterminada es `results/exp-009-c` dentro de ese árbol. Las operaciones de seguimiento y exportación deben usar la misma raíz y el mismo controlador.
 
 ## Seguimiento y recuperación
 
@@ -55,27 +57,21 @@ Usar el reintento tras comprobar los fallos en `logs/`, `jobs.json` y `sacct -j 
 
 ## Comprobación del código de salida
 
-El tar incluye estados SLURM y recibos de los trabajos. Para certificar `COMPLETED 0:0` hace falta la salida de contabilidad. En CESGA, para los 25 IDs del primer intento de la campaña ejecutada:
-
-```bash
-sacct -X -n -P -j "$(seq -s, 12031892 12031916)" -o JobIDRaw,State,ExitCode > "$HOME/exp009-c-sacct.txt"
-```
-
-Copiar ese archivo al checkout local como `results/exp009-c-sacct.txt`. El analizador exige una fila `COMPLETED|0:0` por cada ID aceptado del ledger. `--diagnostic` permite reproducir métricas sin el extracto y marca la selección como provisional. Usar un directorio nuevo al ejecutar el análisis certificado.
+Use el [recibo de contabilidad publicado](../../experiments/exp-009-final-optimization/results/evidence/exp009-c-sacct.txt) para el export histórico. Si recupera un export de otra asignación, obtenga los IDs de los intentos aceptados en su propio `jobs.json` y pase esa lista a `sacct -X -n -P -j "$ids" -o JobIDRaw,State,ExitCode`. El analizador histórico exige una fila `COMPLETED|0:0` por cada ID aceptado. `--diagnostic` permite recalcular sin contabilidad y marca la selección como provisional. El flujo nuevo incluye la contabilidad verificada al exportar.
 
 ## Importación y análisis local
 
 Usar el [entorno CPU de A](exp-009-a.md#análisis-local). La importación y el análisis requieren destinos nuevos. Las importaciones de A y B se reutilizan.
 
 ```bash
-scp USUARIO_CESGA@ft3.cesga.es:exp009-c-results.tar.gz \
-    USUARIO_CESGA@ft3.cesga.es:exp009-c-results.tar.gz.sha256 \
-    USUARIO_CESGA@ft3.cesga.es:exp009-c-sacct.txt results/
+scp "$CESGA_SSH:exp009-c-results.tar.gz" \
+    $CESGA_SSH:exp009-c-results.tar.gz.sha256 \
+    $CESGA_SSH:exp009-c-sacct.txt results/
 (cd results && sha256sum -c exp009-c-results.tar.gz.sha256)
 python -m scripts.campaign_analysis.import_results results/exp009-c-results.tar.gz results/exp009-c-import
 tar -xOf results/exp-009-c.tar.gz controller.json > results/exp009-c-controller.json
 MPLBACKEND=Agg python -m experiments.exp-009-final-optimization.confirmation \
-  results/exp009-c-import results/exp009-a-import-20261125 results/exp009-b-import \
+  results/exp009-c-import results/exp009-a-import results/exp009-b-import \
   data/pills-sxdht results/exp009-c-analysis-verified results/exp009-c-controller.json \
   --slurm-accounting results/exp009-c-sacct.txt
 ```
@@ -93,6 +89,6 @@ MPLBACKEND=Agg python -m experiments.exp-009-final-optimization.closeout \
 Para regenerar exactamente el paquete en un destino nuevo:
 
 ```bash
-python -m scripts.exp009_followup.bundle C results/exp009-a-import-20261125 /tmp/exp-009-c.tar.gz \
+python -m scripts.exp009_followup.bundle C results/exp009-a-import /tmp/exp-009-c.tar.gz \
   --reference-b results/exp009-b-import
 ```

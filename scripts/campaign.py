@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 from scripts.baseline_data import read_json, sha256, write_json
 from scripts.baseline_run import REPO, load_config
+from scripts.gpu_paths import backend_python, executable
 
 PLAN = Path("configs/campaign/exp-003-005.json")
 EXP008 = Path("configs/campaign/exp-008.json")
@@ -43,19 +44,25 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def bundle(output, plan_path=PLAN):
-    sources = [plan_path, BATCH, Path("tests/test_geometry.py"),
+def bundle(output, plan_path=PLAN, *, extra_sources=(), extra_entries=None):
+    sources = {plan_path, BATCH, Path("slurm/gpu-env.sh"), Path("tests/test_geometry.py"),
                *(Path("configs/baseline") / f"{backend}.json" for backend in BACKENDS),
-               *(file.relative_to(REPO) for file in sorted((REPO / "scripts").glob("*.py")))]
+               *(file.relative_to(REPO) for file in sorted((REPO / "scripts").glob("*.py"))), *extra_sources}
+    extra_entries = extra_entries or {}
     identity = {"base_commit": subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
-        "sha256": {name.as_posix(): sha256(REPO / name) for name in sorted(sources)}}
+        "sha256": {**{name.as_posix(): sha256(REPO / name) for name in sorted(sources)},
+                   **{name: hashlib.sha256(data).hexdigest() for name, data in extra_entries.items()}}}
     with TemporaryDirectory() as directory:
         receipt = Path(directory) / SNAPSHOT
         write_json(receipt, identity)
         with output.open("xb") as stream, tarfile.open(fileobj=stream, mode="w:gz") as archive:
             for name in sorted(sources):
                 archive.add(REPO / name, arcname=name.as_posix())
+            for name, data in sorted(extra_entries.items()):
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
             archive.add(receipt, arcname=SNAPSHOT.as_posix())
         print(f"Snapshot {sha256(receipt)} · tar SHA-256 {sha256(output)} · {output}")
 
@@ -71,7 +78,7 @@ def verify_source(expected=None):
                 f"Archivo alterado en el snapshot: {name}")
     # provenance() hashes every Python script. Refuse undeclared scripts in the deployed copy.
     require({f"scripts/{p.name}" for p in (REPO / "scripts").glob("*.py")} ==
-            {name for name in identity["sha256"] if name.startswith("scripts/")},
+            {name for name in identity["sha256"] if Path(name).parent == Path("scripts") and name.endswith(".py")},
             "La copia desplegada contiene scripts fuera del snapshot")
     return digest, identity
 
@@ -122,11 +129,12 @@ def deployment(work, plan_path=PLAN):
     data = work / plan["dataset_relpath"]
     require(sha256(data / "manifest.json") == plan["dataset_manifest_sha256"]
             and sha256(data / "coco/valid.json") == plan["valid_coco_sha256"], "Datos preparados inesperados")
+    interpreters = {}
     for backend, weights in plan["weights"].items():
-        require((work / f"envs/{backend}/bin/python").is_file(), f"Falta el entorno {backend} en {work}")
+        interpreters[backend] = str(executable(backend_python(backend, work)))
         require(sha256(work / weights["path"]) == weights["sha256"], f"Pesos COCO inesperados: {backend}")
     return {"snapshot_sha256": digest, "work": str(work), "data": str(data), "plan": plan,
-            "nodes": graph(plan),
+            "nodes": graph(plan), "interpreters": interpreters,
             "recipes": {c["name"]: condition_config(plan, c) for c in plan["conditions"]}}
 
 
@@ -436,7 +444,7 @@ def status(root):
             print(f"{name:<22} sin envío")
 
 
-def collect(root, output):
+def collect(root, output, *, accounting=None):
     manifest = read_json(root / "manifest.json")
     with (root / ".launch.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
@@ -466,6 +474,8 @@ def collect(root, output):
                 archive.addfile(entry, io.BytesIO(content))
 
             add("slurm-states.json", (json.dumps(states, indent=2) + "\n").encode())
+            if accounting is not None:
+                add("new-accounting.txt", accounting.encode())
             for path in files:
                 if path.is_file():
                     add(path.relative_to(root).as_posix(), path.read_bytes())

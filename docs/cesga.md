@@ -11,7 +11,7 @@ ssh "$CESGA_SSH"
 
 Utilice el nodo de login para transferencias, envío y consulta de trabajos. Reserve nodos de cómputo para compilar, entrenar y evaluar.
 
-`$HOME` y `$STORE` son persistentes. Conserve el código en `$HOME` y los datos, entornos, pesos y resultados en `$STORE/pills-baseline`. Reserve `$LOCAL_SCRATCH` y `$TMPDIR` para archivos temporales. [Almacenamiento permanente](https://cesga-docs.gitlab.io/ft3-user-guide/storage.html) · [Almacenamiento temporal](https://cesga-docs.gitlab.io/ft3-user-guide/scratch_dirs.html)
+`$HOME` y `$STORE` son persistentes. Conserve el código en `$HOME` y use `PILLS_WORK` como raíz persistente de datos, entornos, pesos y resultados. El valor predeterminado es `$STORE/pills-baseline`. Reserve `$LOCAL_SCRATCH` y `$TMPDIR` para archivos temporales. [Almacenamiento permanente](https://cesga-docs.gitlab.io/ft3-user-guide/storage.html) · [Almacenamiento temporal](https://cesga-docs.gitlab.io/ft3-user-guide/scratch_dirs.html)
 
 ```text
 pills-baseline/
@@ -27,9 +27,11 @@ pills-baseline/
 Defina las rutas siguientes en las sesiones Bash de CESGA desde las que vaya a preparar o ejecutar el protocolo.
 
 ```bash
-export BASELINE_WORK="$STORE/pills-baseline"
-export CASCADE_ENV="$BASELINE_WORK/envs/cascade"
-export YOLO_ENV="$BASELINE_WORK/envs/yolo"
+export PILLS_WORK="${PILLS_WORK:-$STORE/pills-baseline}"
+export PILLS_ENVS="${PILLS_ENVS:-$PILLS_WORK/envs}"
+export BASELINE_WORK="$PILLS_WORK"
+export CASCADE_ENV="$PILLS_ENVS/cascade"
+export YOLO_ENV="$PILLS_ENVS/yolo"
 export BASELINE_DATA="$BASELINE_WORK/data/pills-prepared"
 export BASELINE_RESULTS="$BASELINE_WORK/results"
 export CASCADE_WEIGHTS="$BASELINE_WORK/checkpoints/model_final_480dd8.pkl"
@@ -40,6 +42,8 @@ export YOLO_CONFIG_DIR="$BASELINE_WORK/cache/ultralytics"
 mkdir -p "$BASELINE_WORK"/{envs,data,checkpoints,results} \
   "$PIP_CACHE_DIR" "$CONDA_PKGS_DIRS" "$YOLO_CONFIG_DIR"
 ```
+
+Los lanzadores resuelven la raíz en el orden `PILLS_WORK`, `PILLS_CAMPAIGN_WORK`, `BASELINE_WORK` y `$STORE/pills-baseline`. Use rutas absolutas al enviar. Para un intérprete concreto defina `PILLS_CASCADE_PYTHON` o `PILLS_YOLO_PYTHON`. Si no están definidos se usa `PILLS_ENVS/<backend>/bin/python`, luego el prefijo `CASCADE_ENV` o `YOLO_ENV`, y finalmente `PILLS_WORK/envs/<backend>/bin/python`. Los trabajos de campaña recuperan los intérpretes anotados en su manifiesto, también con `--export=NONE`.
 
 ## Transferencia y actualización del código
 
@@ -163,12 +167,13 @@ mkdir -p "$BASELINE_WORK/data/pills-sxdht" &&
   rsync -a data/pills-sxdht/ "$BASELINE_WORK/data/pills-sxdht/"
 ```
 
-Si realizó la descarga en el equipo local, ejecute desde la raíz del repositorio local el siguiente bloque.
+Si realizó la descarga en el equipo local, defina `CESGA_WORK` con el valor absoluto de `PILLS_WORK` en CESGA y ejecute este bloque desde el repositorio local.
 
 ```bash
-remote_data=$(ssh "$CESGA_SSH" 'mkdir -p "$STORE/pills-baseline/data/pills-sxdht" &&
-  printf "%s\n" "$STORE/pills-baseline/data/pills-sxdht"') &&
-  rsync -a -e ssh data/pills-sxdht/ "$CESGA_SSH:$remote_data/"
+remote_data="${CESGA_WORK:?Define CESGA_WORK}/data/pills-sxdht"
+printf -v quoted_path '%q' "$remote_data"
+ssh "$CESGA_SSH" "mkdir -p -- $quoted_path" &&
+  rsync -a -s -e ssh data/pills-sxdht/ "$CESGA_SSH:$remote_data/"
 ```
 
 Prepare el dataset en el nodo CPU con el entorno Cascade disponible. El manifiesto resultante identifica los datos utilizados para el entrenamiento y la evaluación. [Particiones y categorías](../experiments/baseline/README.md#h-dataset-mapeo-e-integridad)
@@ -207,7 +212,7 @@ fi
 
 ## Ejecución de trabajos SLURM
 
-Envíe los trabajos desde la raíz del proyecto. [slurm/cascade.sh](../slurm/cascade.sh), [slurm/yolo.sh](../slurm/yolo.sh) y [slurm/evaluate.sh](../slurm/evaluate.sh) cargan los módulos y usan los intérpretes de `$STORE/pills-baseline/envs` dentro de la asignación. Cada trabajo usa la partición `short`, una NVIDIA A100 PCIe de 40 GB, 32 CPU por GPU y 64 GB de RAM. El límite de los entrenamientos es de seis horas y el de la evaluación, una hora.
+Envíe los trabajos desde la raíz del proyecto. [slurm/cascade.sh](../slurm/cascade.sh), [slurm/yolo.sh](../slurm/yolo.sh) y [slurm/evaluate.sh](../slurm/evaluate.sh) cargan los módulos y resuelven los [intérpretes configurados](#acceso-y-almacenamiento) dentro de la asignación. Cada trabajo usa la partición `short`, una NVIDIA A100 PCIe de 40 GB, 32 CPU por GPU y 64 GB de RAM. El límite de los entrenamientos es de seis horas y el de la evaluación, una hora.
 
 Configure los logs persistentes antes de enviar los trabajos. Conserve el ID que devuelve `sbatch` y la ruta de cada ejecución.
 
@@ -269,12 +274,13 @@ La salida contiene `NOMBRE/` por ejecución, `eval.job` y `launch.json` con la p
 
 La interfaz posicional `sbatch slurm/evaluate.sh DATOS RUN_CASCADE RUN_YOLO SALIDA_NUEVA` mantiene `cascade/`, `yolo/`, los checkpoints `best`, el split `valid` y las comprobaciones adicionales de los entrenamientos del baseline.
 
-Para evaluar desde una revisión histórica, puede desplegar juntos `evaluate.sh` y `evaluate.py` en una carpeta nueva. Envíe el trabajo desde la raíz del código histórico, con `PILLS_EVAL_LAUNCHER_DIR` exportada y con la ruta absoluta del lanzador en `sbatch`. El evaluador, el verificador y los hashes de `scripts/*.py` proceden de esa raíz. Conserve la carpeta del lanzador durante el trabajo. [Ejemplo con EXP-006](../experiments/exp-006-yolo-warmup/README.md#evaluar-sobre-la-misma-gpu)
+Para evaluar desde una revisión histórica, puede desplegar juntos `evaluate.sh`, `evaluate.py` y `gpu-env.sh` en una carpeta nueva. Los paquetes históricos ya incluyen sus propios lanzadores. Envíe el trabajo desde la raíz del código histórico, con `PILLS_EVAL_LAUNCHER_DIR` exportada y con la ruta absoluta del lanzador en `sbatch`. El evaluador, el verificador y los hashes de `scripts/*.py` proceden de esa raíz. Conserve la carpeta del lanzador durante el trabajo. [Ejemplo con EXP-006](../experiments/exp-006-yolo-warmup/README.md#evaluar-sobre-la-misma-gpu)
 
 ## Campañas reproducibles
 
 - [EXP-003 a EXP-005](campaigns/exp-003-005/README.md) registra el lanzamiento, los artefactos y la recuperación de YOLO.
 - [EXP-008](campaigns/exp-008.md) conserva el despliegue histórico, el preflight de Cascade y la exportación selectiva para el análisis local.
+- [EXP-009 desde otra cuenta](../experiments/exp-009-final-optimization/final-evaluation.md#ejecución-nueva-desde-otra-cuenta) encadena las campañas y la evaluación final con recibos nuevos.
 
 ## Recuperar resultados
 

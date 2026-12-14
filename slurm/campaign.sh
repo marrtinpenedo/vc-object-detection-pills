@@ -21,19 +21,26 @@ elif [[ ${1:-} == exp009-a ]]; then
 fi
 mode="${1:?Uso: bash slurm/campaign.sh launch|status|collect|reconcile ...}"
 shift
-module --force purge
-module load cesga/2022
-module load miniconda3/22.11.1-1
-module load cuda/12.1.1
-set -u
-unset PYTHONHOME PYTHONPATH
-export OMP_NUM_THREADS=1 MPLBACKEND=Agg PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1
-# The launcher submits from the source root. BASH_SOURCE in a batch job points into the spool.
+# SLURM runs the submitted script from its spool. The checkout is the submission directory.
 if [[ "$mode" == job ]]; then
     cd -- "${SLURM_SUBMIT_DIR:?Falta el directorio de envío}"
+    source slurm/gpu-env.sh
+    set -u
     test -n "${SLURM_JOB_ID:-}" || { printf '%s\n' 'Usa sbatch para tareas GPU.' >&2; exit 1; }
-    exec "$1/envs/$2/bin/python" -m scripts.campaign "${campaign[@]}" job "$@"
+    launch=$(python3 -c 'import json, sys; from pathlib import Path
+manifest = json.loads((Path(sys.argv[1]) / "manifest.json").read_text())
+print(manifest.get("execution", {}).get("mode", "campaign"))
+print(manifest["interpreters"][sys.argv[2]])' "$3" "$2")
+    execution="${launch%%$'\n'*}"
+    python="${launch#*$'\n'}"
+    if [[ "$execution" == exp009-new-v1 ]]; then
+        exec "$python" -m scripts.exp009_followup.portable job "$@"
+    fi
+    exec "$python" -m scripts.campaign "${campaign[@]}" job "$@"
 fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-work="${PILLS_CAMPAIGN_WORK:-${STORE:?Define STORE o PILLS_CAMPAIGN_WORK}/pills-baseline}"
-exec "$work/envs/$login_backend/bin/python" -m scripts.campaign "${campaign[@]}" "$mode" --work "$work" "$@"
+source slurm/gpu-env.sh
+set -u
+work=$(python3 scripts/gpu_paths.py work)
+python=$(python3 scripts/gpu_paths.py "$login_backend" --work "$work")
+exec "$python" -m scripts.campaign "${campaign[@]}" "$mode" --work "$work" "$@"
