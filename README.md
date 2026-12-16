@@ -1,5 +1,7 @@
 # Pharmaceutical Pill Detection — YOLOv10-S vs. Cascade R-CNN
 
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white) ![YOLOv10](https://img.shields.io/badge/YOLOv10-E34F26?style=for-the-badge&logo=ultralytics&logoColor=white) ![Detectron2](https://img.shields.io/badge/Detectron2-1264A3?style=for-the-badge) ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white) ![CUDA](https://img.shields.io/badge/CUDA-76B900?style=for-the-badge&logo=nvidia&logoColor=white) ![Slurm](https://img.shields.io/badge/Slurm-0B6A89?style=for-the-badge)
+
 [Leer en español](README.es.md) · [Final report](experiments/exp-009-final-optimization/final-results.md) · [Reproduce the results](docs/reproducibility.md)
 
 **Stack** · Python · PyTorch · Ultralytics · Detectron2 · OpenCV · SLURM · CUDA · COCO API
